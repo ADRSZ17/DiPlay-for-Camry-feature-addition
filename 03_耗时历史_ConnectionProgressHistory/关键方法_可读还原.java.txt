@@ -1,6 +1,6 @@
 // ============================================================================
 // ConnectionProgressHistory —— jadx 未还原方法可读还原（Kotlin 风格）
-// 依据：V51 classes5.dex com/shilapi/xcertplay/connection/ConnectionProgressHistory.smali
+// 依据：  classes5.dex com/shilapi/xcertplay/connection/ConnectionProgressHistory.smali
 //   read(String):  smali L413-L765
 // 其余方法（<init> / create / create$lambda$8 / create$lambda$8$lambda$7 / median）
 // 在 java/ConnectionProgressHistory.java 中已由 jadx 正常还原。
