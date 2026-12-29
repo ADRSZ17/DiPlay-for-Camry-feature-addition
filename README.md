@@ -1,9 +1,5 @@
-# 连接页 UI · 完整源码（DiPlay V51）
+# 连接页 UI · 完整源码
 
-> 来源安装包：`V51_无线连接闪退修复_保留V50功能_sign.apk`
-> （versionName `DiPlay`，versionCode `6023`，minSdk 23 / targetSdk 37，包名 `com.gtmc.app.fengyunyx.b819`）
-
-本目录把 V51 里「CarPlay 连接页 UI」整条链路涉及的类、资源、宿主接入点提取出来：
 可见主画面 `CpStageArt`（7 档车灯全屏页）、旧进度面板 `ConnectionProgressPanel`、耗时历史 `ConnectionProgressHistory`、
 进度数据模型 `orchestration.progress`、宿主 `CarPlayHostActivity` 相关方法摘录、公共依赖 `DiPlayPalette/DiPlayButton/WaitingScreenColors`、
 8 张车灯 assets 与 53 条字符串摘录。
@@ -27,7 +23,7 @@
 - `调用点摘录.md`：`CarPlayHostActivity` 里所有连接页相关行号、`CpStageArt` / `ConnectionProgressPanel` 的全部外部引用。
 
 每个目录里：
-- `smali/com/shilapi/xcertplay/.../*.smali` —— **权威源码**（apktool 反编译，与 V51 安装包 dex 一致，可直接回编译）。
+- `smali/com/shilapi/xcertplay/.../*.smali` —— **权威源码**
 - `java/com/shilapi/xcertplay/.../*.java` —— jadx 0.9 反编译的 Java 阅读版（部分方法未还原，见下）。
 - `说明.md` —— 该目录每个类的职责、字段、方法、行号、注意事项。
 - `关键方法_可读还原.java.txt`（01/02/03 有）—— 针对 jadx 没还原出来的方法，按 smali 人工整理的 Kotlin/Java 可读版。
@@ -36,7 +32,7 @@
 
 | 类 | 方法 | 所在 |
 |---|---|---|
-| `CpStageArt` | `onRender` / `setStage` 等关键流程（`CpStageArt.java` 其余方法完整，仅 `fadeTo` 数组顺序 jadx 显示有误且 V51 无调用） | 01 |
+| `CpStageArt` | `onRender` / `setStage` 等关键流程（`CpStageArt.java` 其余方法完整，仅 `fadeTo` 数组顺序 jadx 显示有误） | 01 |
 | `ConnectionProgressPanel` | `render()` | 02 |
 | `ConnectionProgressPanel$tick$1` | `run()` | 02 |
 | `ConnectionProgressHistory` | `read(String)` | 03 |
@@ -58,7 +54,7 @@
 
 1. 用 apktool 解开目标 APK（或在现有 DiPlay apktool 工程里操作）。
 2. 把 `01` 的 `smali/com/shilapi/xcertplay/CpStageArt*.smali`（8 个）复制到工程 `smali_classes5/com/shilapi/xcertplay/`，把它的 `assets/cp_stage_base.jpg`、`cp_stage_overlay_1..7.webp` 复制到工程 `assets/`。
-3. 若要完整保留「面板 + 历史 + 模型」链路：把 `02`（5 smali）、`03`（5 smali）、`04`（23 smali）对应目录复制到 `smali_classes5/com/shilapi/xcertplay/connection/` 与 `orchestration/progress/`；若目标工程已有旧版，**整目录覆盖**（`03/04` 与 V51 一致）。
+3. 若要完整保留「面板 + 历史 + 模型」链路：把 `02`（5 smali）、`03`（5 smali）、`04`（23 smali）对应目录复制到 `smali_classes5/com/shilapi/xcertplay/connection/` 与 `orchestration/progress/`；若目标工程已有旧版，**整目录覆盖**（`03/04` ）。
 4. 若目标工程没有 `DiPlayPalette/DiPlayButton/WaitingScreenColors`，从 `06` 复制（已有则复用，不要覆盖）。
 5. 宿主按 `05_宿主接入.../说明.md` 第 4 节接入：root 为 FrameLayout、最后 `CpStageArt.install(this, root)`、窗口获焦调 `CpStageArt.onFocused()`、开始连接调 `CpStageArt.onRender(progress)`；`stageStatusView`/`startupRetryButton` 字段与重试/返回 lambda 可对照 `[B][C]` 改。
 6. 回编译、签名、安装。
@@ -89,6 +85,3 @@
 | `06_公共依赖_DiPlayPalette与DiPlayButton` | 7 | 4 | — | `说明.md` |
 | `07_资源摘录_连接页字符串` | — | — | 2 个 xml（各 53 条） | `说明.md` |
 | **合计** | **48** | **28** | **8 图 + 2 xml** | 根 3 篇 + 各目录 7 篇说明 + 3 份可读还原（共 100 个文件） |
-
-> 提取来源：`V51_无线连接闪退修复_保留V50功能_sign.apk` → apktool `D:\apkwork\v51_1229_dec`、jadx `D:\apkwork\v51_1229_jadx`（classes5.dex）。
-> 相关类全部位于 `classes5.dex` 的 `com.shilapi.xcertplay`（`CpStageArt`、`connection.*`、`orchestration.progress.*`、`DiPlayPalette`、`DiPlayButton`、`WaitingScreenColors`、`CarPlayHostActivity`）。
