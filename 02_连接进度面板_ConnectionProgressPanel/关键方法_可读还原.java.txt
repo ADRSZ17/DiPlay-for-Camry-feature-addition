@@ -1,6 +1,6 @@
 // ============================================================================
 // ConnectionProgressPanel —— jadx 未还原方法的可读还原（Kotlin 风格）
-// 依据：V51 classes5.dex
+// 依据： classes5.dex
 //   com/shilapi/xcertplay/connection/ConnectionProgressPanel.smali  (render: L570-L2280)
 //   com/shilapi/xcertplay/connection/ConnectionProgressPanel$tick$1.smali
 // 其余方法（构造函数 / begin / bind / retrying / failed / cancelled / setNight /
