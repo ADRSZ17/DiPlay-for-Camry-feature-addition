@@ -1,4 +1,4 @@
-; 来源：V51_无线连接闪退修复_保留V50功能_sign.apk -> classes5.dex -> com/shilapi/xcertplay/CarPlayHostActivity.smali
+; 来源： _无线连接闪退修复_保留V50功能_sign.apk -> classes5.dex -> com/shilapi/xcertplay/CarPlayHostActivity.smali
 ; 说明：CarPlayHostActivity 共 5 万多行，这里只摘录与『连接页 UI』直接相关的完整方法/片段。
 ;       行号均指 apktool 反编译后的 CarPlayHostActivity.smali 原文行号。完整方法未做任何删改。
 ;
