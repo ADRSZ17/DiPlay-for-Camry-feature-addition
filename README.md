@@ -10,7 +10,7 @@
 
 | 目录 | 内容 | 关键类 |
 |---|---|---|
-| `01_连接页主画面_CpStageArt` | **V51 实际可见的连接页**：静态 UI 类 + 7 个内部类/lambda + 8 张 assets | `CpStageArt`、`$Back`、`$Fallback`、`$Go`、`$Intro`、`$PreDraw`、`$Six`、`$Tick` |
+| `01_连接页主画面_CpStageArt` |：静态 UI 类 + 7 个内部类/lambda + 8 张 assets | `CpStageArt`、`$Back`、`$Fallback`、`$Go`、`$Intro`、`$PreDraw`、`$Six`、`$Tick` |
 | `02_连接进度面板_ConnectionProgressPanel` | 旧进度面板（V51 中被 GONE，仅做进度模型入口 + `CpStageArt.onRender` 转发） | `ConnectionProgressPanel`、`$Cell`、`$Companion`、`$tick$1`、`$WhenMappings` |
 | `03_耗时历史_ConnectionProgressHistory` | 历史耗时（SharedPreferences `connection_progress_v2`，最多 20 条，中位数 baseline） | `ConnectionProgressHistory`、`$Companion`、3 个 `$$ExternalSyntheticLambda` |
 | `04_进度数据模型_orchestration_progress` | 步骤/任务/状态/快照/失败信息模型 | `ConnectionProgress`、`ConnectionProgressSnapshot`、`ConnectionStep`、`ConnectionOutcome`、`ConnectionTask`、`ConnectionTaskState`、`ConnectionProgressEventsKt`、`ConnectionTasksKt`、`ConnectionFailureKt` 等（23 smali / 17 java） |
