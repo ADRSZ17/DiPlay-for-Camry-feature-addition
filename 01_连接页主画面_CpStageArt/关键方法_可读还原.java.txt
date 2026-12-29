@@ -19,7 +19,7 @@ object CpStageArt {
     var timeText: TextView? = null            // 总耗时（20sp #6C7C8C）
     var capsule: TextView? = null             // 返回/重试胶囊（150x44dp，topMargin 624px）
     var errText: TextView? = null             // 失败原因（16sp #FF7B72）
-    var curtain: View? = null                 // 全屏黑幕（V51 创建即 GONE，从未设为 VISIBLE）
+    var curtain: View? = null                 // 全屏黑幕（  创建即 GONE，从未设为 VISIBLE）
     var model: ConnectionProgress? = null
 
     // ---- 状态 ----
@@ -34,7 +34,7 @@ object CpStageArt {
     var advPosted = false                      // 200ms 步进已投递
     var suppressed = false                     // hide() 后为 true，setStage 会清掉
     var failed = false
-    var retryCarry = false                     // 遗留：keepForRetry() 用，V51 无调用
+    var retryCarry = false                     // 遗留：keepForRetry() 用，  无调用
     var tickHandler: Handler? = null
     var ticker: Runnable? = null
 
@@ -99,7 +99,7 @@ object CpStageArt {
         }
         box.addView(errText, FrameLayout.LayoutParams(MATCH, WRAP, 0x31).apply { topMargin = 676 })
 
-        // 全屏黑幕：最后加入（最顶层），但立即 GONE；V51 里没有任何地方把它设回 VISIBLE
+        // 全屏黑幕：最后加入（最顶层），但立即 GONE；  里没有任何地方把它设回 VISIBLE
         curtain = View(activity).apply {
             setBackgroundColor(0xFF000000.toInt())
             isClickable = false
@@ -391,7 +391,7 @@ object CpStageArt {
         }
     }
 
-    // 宿主 setConnectionStage() 每次都会调用；V51 里这是空方法
+    // 宿主 setConnectionStage() 每次都会调用；  里这是空方法
     fun updateCaption(str: String?) { /* no-op */ }
 
     // ========================================================================
