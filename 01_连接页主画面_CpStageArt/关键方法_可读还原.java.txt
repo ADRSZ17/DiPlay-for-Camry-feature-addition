@@ -1,6 +1,6 @@
 // ============================================================================
 // CpStageArt —— 可读还原（Kotlin 风格伪码）
-// 依据：V51 classes5.dex -> com/shilapi/xcertplay/CpStageArt.smali（L1-L1894）
+// 依据： classes5.dex -> com/shilapi/xcertplay/CpStageArt.smali（L1-L1894）
 // 目的：jadx 出来的 CpStageArt.java 已经比较完整，这里按「流程」重写一遍，
 //       把硬编码颜色/坐标/时序集中标出来，改 UI 时看这一份更快。
 // 注意：字段都是 static（Java 版是 CpStageArt.xxx），这里省略 static 前缀。
@@ -409,7 +409,5 @@ object CpStageArt {
             }
         }
     }
-
-    // 遗留方法（V51 无调用 / 无效果）：fadeTo()、keepForRetry()；updateCaption() 为空方法
     // bringFront()：box.parent 是 FrameLayout 时 bringChildToFront(box)，确保盖住侧栏/手势层
 }
