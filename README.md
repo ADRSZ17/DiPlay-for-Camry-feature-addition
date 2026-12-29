@@ -11,7 +11,7 @@
 | 目录 | 内容 | 关键类 |
 |---|---|---|
 | `01_连接页主画面_CpStageArt` |：静态 UI 类 + 7 个内部类/lambda + 8 张 assets | `CpStageArt`、`$Back`、`$Fallback`、`$Go`、`$Intro`、`$PreDraw`、`$Six`、`$Tick` |
-| `02_连接进度面板_ConnectionProgressPanel` | 旧进度面板（V51 中被 GONE，仅做进度模型入口 + `CpStageArt.onRender` 转发） | `ConnectionProgressPanel`、`$Cell`、`$Companion`、`$tick$1`、`$WhenMappings` |
+| `02_连接进度面板_ConnectionProgressPanel` | 旧进度面板（  中被 GONE，仅做进度模型入口 + `CpStageArt.onRender` 转发） | `ConnectionProgressPanel`、`$Cell`、`$Companion`、`$tick$1`、`$WhenMappings` |
 | `03_耗时历史_ConnectionProgressHistory` | 历史耗时（SharedPreferences `connection_progress_v2`，最多 20 条，中位数 baseline） | `ConnectionProgressHistory`、`$Companion`、3 个 `$$ExternalSyntheticLambda` |
 | `04_进度数据模型_orchestration_progress` | 步骤/任务/状态/快照/失败信息模型 | `ConnectionProgress`、`ConnectionProgressSnapshot`、`ConnectionStep`、`ConnectionOutcome`、`ConnectionTask`、`ConnectionTaskState`、`ConnectionProgressEventsKt`、`ConnectionTasksKt`、`ConnectionFailureKt` 等（23 smali / 17 java） |
 | `05_宿主接入_CarPlayHostActivity` | 宿主里连接页相关的完整方法/片段 [A]~[T] 摘录（2536 行） | `CarPlayHostActivity.buildContentView / hideLegacyConnectionViews / setConnectionStage / onWindowFocusChanged / startCarPlay / restartCarPlay / shutdown ...` |
