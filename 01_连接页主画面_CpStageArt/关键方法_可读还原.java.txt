@@ -1,0 +1,415 @@
+// ============================================================================
+// CpStageArt —— 可读还原（Kotlin 风格伪码）
+// 依据：V51 classes5.dex -> com/shilapi/xcertplay/CpStageArt.smali（L1-L1894）
+// 目的：jadx 出来的 CpStageArt.java 已经比较完整，这里按「流程」重写一遍，
+//       把硬编码颜色/坐标/时序集中标出来，改 UI 时看这一份更快。
+// 注意：字段都是 static（Java 版是 CpStageArt.xxx），这里省略 static 前缀。
+// ============================================================================
+
+object CpStageArt {
+
+    // ---- 视图 ----
+    var host: CarPlayHostActivity? = null
+    var box: FrameLayout? = null              // 整页容器（盖在 root 上）
+    var baseView: ImageView? = null           // 无灯底图 cp_stage_base.jpg
+    var view: ImageView? = null               // = layers[1]（第 1 档叠层）
+    var layers: Array<ImageView?>? = null     // 下标 1..7；layers[1] 就是上面的 view
+    var cache: Array<Bitmap?>? = null         // 1..7 档位图缓存
+    var captionText: TextView? = null         // 主文案（28sp 粗体白）
+    var timeText: TextView? = null            // 总耗时（20sp #6C7C8C）
+    var capsule: TextView? = null             // 返回/重试胶囊（150x44dp，topMargin 624px）
+    var errText: TextView? = null             // 失败原因（16sp #FF7B72）
+    var curtain: View? = null                 // 全屏黑幕（V51 创建即 GONE，从未设为 VISIBLE）
+    var model: ConnectionProgress? = null
+
+    // ---- 状态 ----
+    var last = -1                              // 当前显示到第几档
+    var target = 0                             // 目标档位
+    var intro = false                          // 入场中
+    var introStart = 0L                        // 入场起点（uptimeMillis）
+    var focused = false                        // 窗口是否已获焦（onWindowFocusChanged -> onFocused）
+    var preDrawn = false                       // 是否已 onPreDraw
+    var posted = false                         // 500ms ticker 已投递
+    var sixPosted = false                      // 第 5 档的 450ms 六档定时已投递
+    var advPosted = false                      // 200ms 步进已投递
+    var suppressed = false                     // hide() 后为 true，setStage 会清掉
+    var failed = false
+    var retryCarry = false                     // 遗留：keepForRetry() 用，V51 无调用
+    var tickHandler: Handler? = null
+    var ticker: Runnable? = null
+
+    // ========================================================================
+    // install：整页构建（CarPlayHostActivity.buildContentView L7085 调用）
+    // ========================================================================
+    fun install(activity: CarPlayHostActivity, parent: FrameLayout) {
+        host = activity
+        box = FrameLayout(activity).also { parent.addView(it, MATCH, MATCH) }
+
+        baseView = ImageView(activity).apply { scaleType = FIT_XY }
+        box.addView(baseView, MATCH, MATCH)                       // index 0
+
+        view = ImageView(activity).apply { scaleType = FIT_XY }   // layers[1]
+        box.addView(view, MATCH, MATCH)                           // index 1
+        layers = arrayOfNulls<ImageView>(8).also { it[1] = view }
+        cache = arrayOfNulls<Bitmap>(8)
+
+        // 文案：28sp 假粗体白色居中，topMargin = 524px（写死，非 dp）
+        captionText = TextView(activity).apply {
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            setTextSize(2, 28f)          // 2 = TypedValue.COMPLEX_UNIT_SP
+            text = "准备连接"
+            paint.isFakeBoldText = true
+        }
+        box.addView(captionText, FrameLayout.LayoutParams(MATCH, WRAP, 0x31).apply { topMargin = 524 })
+
+        // 总耗时：20sp #FF6C7C8C，topMargin = 588px
+        timeText = TextView(activity).apply {
+            gravity = Gravity.CENTER
+            setTextColor(0xFF6C7C8C.toInt())
+            setTextSize(2, 20f)
+            text = "总耗时 0.0 秒"
+        }
+        box.addView(timeText, FrameLayout.LayoutParams(MATCH, WRAP, 0x31).apply { topMargin = 588 })
+
+        // 返回胶囊：20sp #E6D6EBFF；填充 #402680FF，描边 2px #9966B4FF，圆角 60px（px 不是 dp）
+        // 尺寸 150dp x 44dp，topMargin = 624px，点击 = Back()
+        capsule = TextView(activity).apply {
+            gravity = Gravity.CENTER
+            text = "返回"
+            setTextColor(0xE6D6EBFF.toInt())
+            setTextSize(2, 20f)
+            isClickable = true
+            background = GradientDrawable().apply {
+                setColor(0x402680FF)
+                setStroke(2, 0x9966B4FF.toInt())
+                cornerRadius = 60f
+            }
+            setOnClickListener(Back())
+        }
+        box.addView(capsule, FrameLayout.LayoutParams(dp(activity, 150), dp(activity, 44), 0x31).apply { topMargin = 624 })
+
+        // 失败原因：16sp #FFFF7B72，初始 GONE，topMargin = 676px
+        errText = TextView(activity).apply {
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFF7B72.toInt())
+            setTextSize(2, 16f)
+            text = ""
+            visibility = View.GONE
+        }
+        box.addView(errText, FrameLayout.LayoutParams(MATCH, WRAP, 0x31).apply { topMargin = 676 })
+
+        // 全屏黑幕：最后加入（最顶层），但立即 GONE；V51 里没有任何地方把它设回 VISIBLE
+        curtain = View(activity).apply {
+            setBackgroundColor(0xFF000000.toInt())
+            isClickable = false
+            visibility = View.GONE
+        }
+        box.addView(curtain, MATCH, MATCH)
+
+        // 复位所有状态（重装时清干净）
+        last = -1; suppressed = false; posted = false; sixPosted = false; advPosted = false
+        failed = false; target = 0; model = null; introStart = 0; focused = false; preDrawn = false
+        intro = true
+
+        setStage(0)   // 载底图 + 「准备连接」+ box 可见并 bringFront
+        view!!.viewTreeObserver.addOnPreDrawListener(PreDraw())   // 首帧预绘制 -> onPreDrawn()
+        startTicker() // 500ms 轮询
+    }
+
+    // ========================================================================
+    // 入场（intro）：需要「窗口获焦 + 已预绘制」才启动，280ms 后结束；700ms 兜底
+    // ========================================================================
+    fun onFocused()   { focused = true;  startIntroIfReady() }
+    fun onPreDrawn()  { preDrawn = true; startIntroIfReady() }
+
+    fun startIntroIfReady() {
+        if (intro && focused && preDrawn) startIntroNow()
+    }
+
+    fun startIntroNow() {
+        if (intro && introStart == 0L) {
+            introStart = SystemClock.uptimeMillis()
+            tickHandler().postDelayed(Intro(), 280)   // Intro -> endIntro()
+        }
+    }
+
+    // PreDraw.onPreDraw(): 移除自身 -> onPreDrawn(); 若 intro 仍为 true，postDelayed(Fallback(), 700)
+    // Fallback.run() -> forceStartIntro() -> if (intro) startIntroNow()
+
+    fun endIntro() {
+        introStart = 0
+        intro = false
+        advPosted = false
+        timeText?.visibility = View.VISIBLE
+        capsule?.visibility = View.VISIBLE
+        curtain?.visibility = View.GONE     // 黑幕本来就是 GONE
+        setStage(0)                         // 回到无灯底图（准备连接）
+    }
+
+    // tick() 也会兜底：if (intro && introStart != 0 && uptime - introStart >= 280) endIntro()
+
+    // ========================================================================
+    // 快照 -> 目标状态
+    // ========================================================================
+    fun fromSnapshot(s: ConnectionProgressSnapshot?): Int {
+        if (s == null) return 1
+        val outcome = s.outcome
+        if (outcome == ConnectionOutcome.RETRYING) return 1
+        if (s.failure != null) return -2
+        if (outcome == ConnectionOutcome.COMPLETE) return 7
+        if (outcome == ConnectionOutcome.CANCELLED && s.attempt > 0) return -1
+        return stepStage(s.current)
+    }
+
+    fun stepStage(step: ConnectionStep?): Int = when (step) {
+        null -> 1
+        ConnectionStep.PREPARATION,
+        ConnectionStep.PERMISSIONS -> 1
+        ConnectionStep.DEVICE -> 2
+        ConnectionStep.CONTROL -> 3
+        ConnectionStep.NETWORK,
+        ConnectionStep.WIRELESS_BOOTSTRAP,
+        ConnectionStep.WIRELESS_JOIN,
+        ConnectionStep.CHANNEL -> 4
+        ConnectionStep.SESSION -> 5
+        ConnectionStep.VIDEO -> 7
+        else -> 1
+    }
+
+    // ========================================================================
+    // onRender：唯一刷新入口（ticker 每 500ms 调；panel.render() 末尾也会调）
+    // ========================================================================
+    fun onRender(progress: ConnectionProgress?) {
+        if (model !== progress) {
+            if (retryCarry) {
+                retryCarry = false
+                failed = false
+                reset()
+                errText?.visibility = View.GONE
+            } else {
+                if (!intro) reset()
+                last = -1
+                sixPosted = false
+                advPosted = false
+                failed = false
+                errText?.visibility = View.GONE
+                capsule?.text = "返回"
+            }
+        }
+        model = progress
+
+        if (progress != null) {
+            val snap = progress.snapshot()
+            updateTime(snap)
+            val s = fromSnapshot(snap)
+
+            if (s == -2) {
+                if (!intro) showFailure()
+            } else {
+                if (failed) {                     // 从失败态恢复
+                    failed = false
+                    errText?.visibility = View.GONE
+                    capsule?.text = "返回"
+                }
+                if (intro) {
+                    if (s > 0) target = minOf(s, 7)        // 入场期间只记录目标，不改画面
+                } else {
+                    when {
+                        s < 0 || (progress.hasRendered && s == 7) -> hide()   // 已出首帧且完成 -> 撤掉整页
+                        s <= 1 -> {
+                            target = 0
+                            sixPosted = false
+                            advPosted = false
+                            if (last != 0) setStage(0)
+                        }
+                        else -> {
+                            target = minOf(s, 7)
+                            if (last >= 1) {
+                                advance()
+                            } else {
+                                setStage(1)
+                                advance()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 保活 ticker（500ms）
+        if (!posted && view != null) {
+            posted = true
+            tickHandler().postDelayed(ticker ?: Tick().also { ticker = it }, 500)
+        }
+    }
+
+    // ========================================================================
+    // 档位推进：advance() 200ms 一步；第 5 档额外 450ms 自动到第 6 档
+    // ========================================================================
+    fun advance() {
+        if (!advPosted) {
+            if (view != null && last < target) {
+                advPosted = true
+                view!!.postDelayed(Go(), 200)
+            }
+        }
+    }
+
+    // Go.run():
+    //   advPosted = false
+    //   if (!suppressed && last < target) { setStage(last + 1); advance() }
+    //
+    // Six.run():   // setStage(5) 时 postDelayed(450ms)，sixPosted 只触发一次
+    //   if (last == 5 && !suppressed) setStage(6)
+
+    // ========================================================================
+    // setStage(i)：0..7，逐层叠加（index 插入保证图层永远在文字下面）
+    // ========================================================================
+    fun setStage(i0: Int) {
+        val v = view ?: return
+        if (i0 == last) return
+        val i = i0.coerceIn(0, 7)
+
+        // 1) 底图懒加载
+        if (baseView?.drawable == null) {
+            try {
+                val ins = baseView!!.context.assets.open("cp_stage_base.jpg")
+                val bmp = BitmapFactory.decodeStream(ins)
+                ins.close()
+                baseView!!.setImageBitmap(bmp)
+            } catch (_: Exception) { }
+        }
+
+        val c = cache
+        val ls = layers
+        if (c != null && ls != null) {
+            // 2) 关掉所有 > i 的层
+            for (k in 1..7) if (k > i) ls[k]?.visibility = View.GONE
+
+            // 3) 依次保证 1..i 层可见（第一次用到才建 ImageView / 解码位图）
+            for (k in 1..i) {
+                var iv = ls[k]
+                if (iv == null) {
+                    iv = ImageView(v.context).apply {
+                        scaleType = ImageView.ScaleType.FIT_XY
+                        visibility = View.GONE
+                    }
+                    box?.addView(iv, k, FrameLayout.LayoutParams(MATCH, MATCH))  // 按 index 插入！
+                    ls[k] = iv
+                }
+                var bmp = c[k]
+                if (bmp == null) {
+                    try {
+                        val ins = v.context.assets.open("cp_stage_overlay_$k.webp")
+                        bmp = BitmapFactory.decodeStream(ins)
+                        ins.close()
+                        if (bmp != null) c[k] = bmp else return
+                    } catch (_: Exception) { /* 解码失败：直接 return，last 不变 */ }
+                }
+                iv.setImageBitmap(bmp)
+                iv.visibility = View.VISIBLE
+            }
+
+            last = i
+            captionText?.text = labelForStage(i)
+
+            // 第 5 档「配对与认证」-> 450ms 后自动点亮第 6 档「显示Carplay」
+            if (i == 5 && !sixPosted) {
+                sixPosted = true
+                v.postDelayed(Six(), 450)
+            }
+
+            suppressed = false
+            box?.let { it.visibility = View.VISIBLE; bringFront() }
+        }
+    }
+
+    fun labelForStage(i: Int): String = when (i) {
+        1 -> "准备连接"
+        2 -> "连接蓝牙"
+        3 -> "连接iPhone"
+        4 -> "连接网络"
+        5 -> "配对与认证"
+        6 -> "显示Carplay"
+        7 -> "完成点亮"
+        else -> "准备连接"
+    }
+
+    // ========================================================================
+    // 失败 / 隐藏 / 复位
+    // ========================================================================
+    fun showFailure() {
+        failed = true
+        capsule?.text = "重试"
+        errText?.apply {
+            text = "连接失败：" + (host?.stageStatusView?.text ?: "")
+            visibility = View.VISIBLE
+        }
+        suppressed = false
+        box?.visibility = View.VISIBLE
+        if (last < 1) setStage(1)
+        target = last            // 停在当前档，不再自动前进
+    }
+
+    fun hide() {
+        suppressed = true
+        box?.visibility = View.GONE
+    }
+
+    fun reset() {
+        last = -1
+        target = 0
+        sixPosted = false
+        advPosted = false
+        failed = false
+        intro = false
+        introStart = 0
+        errText?.visibility = View.GONE
+        capsule?.text = "返回"
+        setStage(0)
+        bringFront()
+    }
+
+    // ========================================================================
+    // 轮询 / 文本
+    // ========================================================================
+    // Tick.run() -> tick()
+    fun tick() {
+        posted = false
+        if (intro && introStart != 0L && SystemClock.uptimeMillis() - introStart >= 280) endIntro()
+        if (view != null) model?.let { onRender(it) }
+        if (tickHandler != null && view != null && !posted) {
+            posted = true
+            tickHandler!!.postDelayed(ticker ?: Tick().also { ticker = it }, 500)
+        }
+    }
+
+    fun updateTime(s: ConnectionProgressSnapshot?) {
+        if (timeText != null && s != null) {
+            timeText!!.text = String.format("总耗时 %.1f 秒", s.overallMillis / 1000.0)
+        }
+    }
+
+    // 宿主 setConnectionStage() 每次都会调用；V51 里这是空方法
+    fun updateCaption(str: String?) { /* no-op */ }
+
+    // ========================================================================
+    // Back（胶囊点击）
+    // ========================================================================
+    inner class Back : View.OnClickListener {
+        override fun onClick(v: View) {
+            val h = host ?: return
+            if (failed) {
+                // 等价「重新连接」：restartCarPlay("manual_retry")，隐藏重试按钮，日志 manual_retry
+                CarPlayHostActivity.buildContentView$lambda$132$lambda$131(h, h.startupRetryButton as DiPlayButton, v)
+            } else {
+                // showDiPlayHome()：回 DiPlay 首页
+                CarPlayHostActivity.buildContentView$lambda$135$lambda$134(h, v)
+            }
+        }
+    }
+
+    // 遗留方法（V51 无调用 / 无效果）：fadeTo()、keepForRetry()；updateCaption() 为空方法
+    // bringFront()：box.parent 是 FrameLayout 时 bringChildToFront(box)，确保盖住侧栏/手势层
+}

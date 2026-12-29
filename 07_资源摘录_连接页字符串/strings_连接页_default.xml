@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 摘自 V51 APK res/values/strings.xml：连接页（CpStageArt / ConnectionProgressPanel / 旧等待页）引用的字符串，共 53 条，保持原文与转义。 -->
+<resources>
+<string name="back_to_diplay">Back to DiPlay</string>
+<string name="carplay">CarPlay</string>
+<string name="connect_progress_cancelled">Connection stopped</string>
+<string name="connect_progress_channel">Start data channel</string>
+<string name="connect_progress_complete">First frame output · %1$s s</string>
+<string name="connect_progress_control">Pair &amp; authenticate</string>
+<string name="connect_progress_device">iPhone link</string>
+<string name="connect_progress_estimate">About %1$s s left · typical total %2$s s · %3$s recent connections</string>
+<string name="connect_progress_failed">Connection interrupted; see the message below.</string>
+<string name="connect_progress_learning">Learning connection time; an estimate appears after a successful connection.</string>
+<string name="connect_progress_network">Network link</string>
+<string name="connect_progress_overrun">Taking longer than past connections; waiting for the current step.</string>
+<string name="connect_progress_pending">Pending</string>
+<string name="connect_progress_permissions">Permissions</string>
+<string name="connect_progress_preparation">Preparation</string>
+<string name="connect_progress_retrying">Waiting to retry; completed node timings are retained.</string>
+<string name="connect_progress_seconds">%1$s s</string>
+<string name="connect_progress_session">Start CarPlay</string>
+<string name="connect_progress_skipped">No separate wait</string>
+<string name="connect_progress_summary">Attempt %1$s · %2$s s this attempt · %3$s s overall</string>
+<string name="connect_progress_system_boot">Wait for system boot</string>
+<string name="connect_progress_task_failed">Failed</string>
+<string name="connect_progress_task_retry_count">Retrying · attempt %1$d</string>
+<string name="connect_progress_task_retrying">Retrying</string>
+<string name="connect_progress_task_reused">Already satisfied / reused</string>
+<string name="connect_progress_task_skipped">Not required</string>
+<string name="connect_progress_user_wait">Waiting for the device or permission; remaining time cannot be estimated yet.</string>
+<string name="connect_progress_vehicle_auth">Authenticate Bluetooth</string>
+<string name="connect_progress_vehicle_bluetooth">Connect iPhone Bluetooth</string>
+<string name="connect_progress_vehicle_bootstrap">Guide wireless connection</string>
+<string name="connect_progress_vehicle_hotspot">Prepare vehicle hotspot</string>
+<string name="connect_progress_vehicle_join">Wait for iPhone network</string>
+<string name="connect_progress_vehicle_preparation">System ready &amp; preparation</string>
+<string name="connect_progress_vehicle_session">Establish CarPlay session</string>
+<string name="connect_progress_video">First frame output</string>
+<string name="connect_progress_wait_root">Waiting for authorization service · %1$s s</string>
+<string name="connect_progress_waiting">Waiting to start connecting</string>
+<string name="connect_progress_wifi_enabling">Enabling Wi-Fi</string>
+<string name="connect_progress_wifi_wait">Waiting for Wi-Fi</string>
+<string name="connecting_to_your_iphone">Connecting to your iPhone…</string>
+<string name="diplay">DiPlay</string>
+<string name="feedback_send_this_issue">Report this issue</string>
+<string name="getting_carplay_ready">Getting CarPlay ready…</string>
+<string name="home_license_notice">Free to use. Paid resale on platforms such as Xianyu, Douyin, and Xiaohongshu is not an official channel. Unknown-source builds may leak private data. Use with caution and assume the risk yourself.</string>
+<string name="keep_your_iphone_nearby_with_bluetooth_and_wi_fi_on_allow">"Keep your iPhone nearby with Bluetooth and Wi-Fi on.
+Allow CarPlay if your iPhone asks."</string>
+<string name="reset_carplay_wi_fi">Reset CarPlay Wi-Fi</string>
+<string name="retry_carplay_connection">Retry connection</string>
+<string name="update_available_connection">New version %1$s is available</string>
+<string name="update_available_connection_action">Tap to upgrade in About</string>
+<string name="update_available_connection_beta">New beta version %1$s is available</string>
+<string name="use_a_usb_data_cable_and_unlock_your_iphone_allow_trust_an">"Use a USB data cable and unlock your iPhone.
+Allow Trust and CarPlay if your iPhone asks."</string>
+<string name="vehicle_bluetooth_connect_hint">Waiting for Bluetooth</string>
+<string name="vehicle_bluetooth_missing_hint">Bluetooth not connected. Connect and retry.</string>
+</resources>

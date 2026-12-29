@@ -1,0 +1,214 @@
+// ============================================================================
+// ConnectionProgressPanel —— jadx 未还原方法的可读还原（Kotlin 风格）
+// 依据：V51 classes5.dex
+//   com/shilapi/xcertplay/connection/ConnectionProgressPanel.smali  (render: L570-L2280)
+//   com/shilapi/xcertplay/connection/ConnectionProgressPanel$tick$1.smali
+// 其余方法（构造函数 / begin / bind / retrying / failed / cancelled / setNight /
+// schedule / title / ordinaryTitle / seconds / text / dp / 生命周期回调）
+// 在 java/ConnectionProgressPanel.java 中已由 jadx 正常还原，这里不再重复。
+// ============================================================================
+
+class ConnectionProgressPanel /* extends LinearLayout */ {
+
+    // ------------------------------------------------------------------------
+    // tick$1.run()  —— 500ms 轮询
+    //   schedule(): if (!tickerPosted && isAttachedToWindow() && isShown()) { tickerPosted = true; postDelayed(tick, 500) }
+    // ------------------------------------------------------------------------
+    fun tickRun() {
+        tickerPosted = false
+        if (!isShown()) return
+        if (!isAttachedToWindow()) return
+        render()
+        val outcome = model?.snapshot()?.outcome
+        if (outcome == ConnectionOutcome.CONNECTING || outcome == ConnectionOutcome.RETRYING) {
+            schedule()
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // render()  —— 把 model 的 ConnectionProgressSnapshot 画到面板上
+    // ------------------------------------------------------------------------
+    fun render() {
+        val snap: ConnectionProgressSnapshot? = model?.snapshot()
+        val steps: List<ConnectionStep> =
+            snap?.steps ?: ConnectionProgress.Companion.stepsFor(pendingWireless, pendingChannel)
+
+        // 列数：车辆无线 窄屏2/宽屏4；其它 窄屏3/宽屏6（门槛 dp(560)）
+        val columns = if (getDisplayedChannel() == ConnectionChannel.PIONEER_WIRELESS) {
+            if (width >= dp(560)) 4 else 2
+        } else {
+            if (width >= dp(560)) 6 else 3
+        }
+
+        // ---------------- 网格（只在 列数/步骤列表 变化时重建）----------------
+        val key = Pair(columns, steps)
+        if (layoutKey != key) {
+            layoutKey = key
+            cells.clear()
+            nodes.removeAllViews()
+
+            for (rowSteps in steps.chunked(columns)) {
+                val row = LinearLayout(context)            // 默认 HORIZONTAL
+                for (step in rowSteps) {
+                    // 标题：13sp + sans-serif-medium（text(13f, true)）
+                    val label = text(13f, true)
+
+                    // 耗时：12sp，单行，等宽数字
+                    val time = text(12f, false)
+                    time.isSingleLine = true
+                    time.fontFeatureSettings = "tnum"
+
+                    // 耗时列固定宽度 = max("9,999.9 秒", "待执行", "无单独等待") 的测量宽度向上取整 + dp(2)
+                    // 常量 TIME_COLUMN_SAMPLE_MILLIS = 9999900L -> seconds(9999900) = "9,999.9"
+                    val samples = listOf(
+                        context.getString(R.string.connect_progress_seconds, seconds(9999900L)),
+                        context.getString(R.string.connect_progress_pending),
+                        context.getString(R.string.connect_progress_skipped)
+                    )
+                    val timeWidth = ceil(samples.maxOf { time.paint.measureText(it).toDouble() }).toInt() + dp(2)
+
+                    // 提示：12sp，单行，尾部省略，默认 GONE
+                    val hint = text(12f, false)
+                    hint.isSingleLine = true
+                    hint.ellipsize = TextUtils.TruncateAt.END
+                    hint.visibility = View.GONE
+
+                    // 耗时 + 提示 的横向容器
+                    val timeBox = LinearLayout(context)
+                    timeBox.gravity = Gravity.CENTER
+                    timeBox.addView(time, LinearLayout.LayoutParams(timeWidth, WRAP_CONTENT))
+                    timeBox.addView(hint, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+                        marginStart = dp(6)     // TIME_HINT_GAP_DP = 6
+                    })
+
+                    // 单个节点：上标题，下 timeBox；内边距 3dp/4dp
+                    val cellBox = LinearLayout(context)
+                    cellBox.orientation = LinearLayout.VERTICAL
+                    cellBox.setPadding(dp(3), dp(4), dp(3), dp(4))
+                    cellBox.addView(label, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                    cellBox.addView(timeBox, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+
+                    // 每列等宽
+                    row.addView(cellBox, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                    cells.add(Cell(label, time, hint))
+                }
+                nodes.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }
+        }
+
+        // ---------------- 顶部 summary / 底部 estimate ----------------
+        summary.setTextColor(palette.primaryText)
+        estimate.setTextColor(palette.secondaryText)
+
+        if (snap == null) {
+            summary.text = context.getString(R.string.connect_progress_waiting)   // 等待开始连接
+            estimate.text = context.getString(R.string.connect_progress_learning) // 正在积累连接记录…
+        } else {
+            summary.text = context.getString(
+                R.string.connect_progress_summary,
+                NumberFormat.getIntegerInstance().format(snap.attempt),
+                seconds(snap.elapsedMillis),
+                seconds(snap.overallMillis)
+            )   // 第 %1$s 次尝试 · 本次 %2$s 秒 · 总等待 %3$s 秒
+
+            val expected: Long? = snap.expectedMillis
+            estimate.text = when (snap.outcome) {
+                ConnectionOutcome.RETRYING  -> context.getString(R.string.connect_progress_retrying)
+                ConnectionOutcome.FAILED    -> context.getString(R.string.connect_progress_failed)
+                ConnectionOutcome.CANCELLED -> context.getString(R.string.connect_progress_cancelled)
+                ConnectionOutcome.COMPLETE  -> context.getString(R.string.connect_progress_complete, seconds(snap.elapsedMillis))
+                ConnectionOutcome.CONNECTING -> when {
+                    snap.waitingForUser -> context.getString(R.string.connect_progress_user_wait)
+                    expected == null -> context.getString(R.string.connect_progress_learning)
+                    snap.elapsedMillis >= expected -> context.getString(R.string.connect_progress_overrun)
+                    else -> {
+                        val remaining = snap.remainingMillis ?: 0L
+                        if (remaining == 0L) {
+                            context.getString(R.string.connect_progress_overrun)
+                        } else {
+                            context.getString(
+                                R.string.connect_progress_estimate,
+                                seconds(remaining),
+                                seconds(expected),
+                                NumberFormat.getIntegerInstance().format(snap.historySamples)
+                            )   // 预计还需约 %1$s 秒 · 通常共 %2$s 秒 · 最近 %3$s 次同类连接
+                        }
+                    }
+                }
+                else -> throw NoWhenBranchMatchedException()
+            }
+        }
+
+        // ---------------- 每个节点状态 ----------------
+        for ((index, step) in steps.withIndex()) {
+            val isCurrent = snap != null && snap.current == step && snap.outcome != ConnectionOutcome.COMPLETE
+            val visited = snap != null && snap.visited.contains(step)
+            val done = visited && !isCurrent
+
+            val color = when {
+                isCurrent && snap?.outcome == ConnectionOutcome.FAILED -> palette.danger
+                isCurrent -> palette.accent
+                done -> palette.success
+                else -> palette.secondaryText
+            }
+            val mark = if (isCurrent) "●" else if (done) "✓" else "○"
+
+            val (label, time, hint) = cells[index]     // Cell(label, time, hint)
+
+            // 标题：「● 准备连接」之类的「标记 + 空格 + title(step)」
+            // title(): PIONEER_WIRELESS 用 vehicle_* 专用文案，其它用 ordinaryTitle()
+            label.text = "$mark ${context.getString(title(step))}"
+            label.setTextColor(color)
+
+            // 耗时列
+            time.text = when {
+                visited -> context.getString(R.string.connect_progress_seconds, seconds(snap!!.durations.getValue(step)))
+                snap?.outcome == ConnectionOutcome.COMPLETE -> context.getString(R.string.connect_progress_skipped)
+                else -> context.getString(R.string.connect_progress_pending)
+            }
+
+            // 提示列（只有 PIONEER_WIRELESS 通道会显示）
+            val hintRes: Int? = if (getDisplayedChannel() == ConnectionChannel.PIONEER_WIRELESS) {
+                when (step) {
+                    ConnectionStep.PREPARATION -> {
+                        val booting = snap?.tasks?.any {
+                            it.task == ConnectionTask.SYSTEM_BOOT && it.state == ConnectionTaskState.RUNNING
+                        } == true
+                        if (booting) R.string.connect_progress_system_boot else null
+                    }
+                    ConnectionStep.DEVICE -> {
+                        val detail = snap?.tasks?.firstOrNull { it.task == ConnectionTask.WIRELESS_LINK }?.detail
+                        when (detail) {
+                            "vehicle_bluetooth_wait" -> R.string.vehicle_bluetooth_connect_hint
+                            "vehicle_bluetooth_not_connected" -> R.string.vehicle_bluetooth_missing_hint
+                            else -> null
+                        }
+                    }
+                    ConnectionStep.NETWORK -> {
+                        val detail = snap?.tasks?.firstOrNull {
+                            it.task == ConnectionTask.WIRELESS_NETWORK && it.state == ConnectionTaskState.RUNNING
+                        }?.detail
+                        when (detail) {
+                            "vehicle_wifi_enabling" -> R.string.connect_progress_wifi_enabling
+                            "vehicle_wifi_wait" -> R.string.connect_progress_wifi_wait
+                            else -> null
+                        }
+                    }
+                    else -> null
+                }
+            } else null
+
+            hint.text = if (hintRes != null) context.getString(hintRes) else ""
+            hint.visibility = if (hintRes != null) View.VISIBLE else View.GONE
+            hint.setTextColor(palette.secondaryText)
+            // 蓝牙未连接的提示用红色
+            hint.setTextColor(
+                if (hintRes != null && hintRes == R.string.vehicle_bluetooth_missing_hint) palette.danger
+                else palette.secondaryText
+            )
+        }
+
+        // 面板每次 render 完都会驱动一次主画面（CpStageArt 自己另有 500ms ticker 轮询）
+        CpStageArt.onRender(model)
+    }
+}

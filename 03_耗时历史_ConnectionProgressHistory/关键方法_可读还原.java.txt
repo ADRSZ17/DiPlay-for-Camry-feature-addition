@@ -1,0 +1,55 @@
+// ============================================================================
+// ConnectionProgressHistory —— jadx 未还原方法可读还原（Kotlin 风格）
+// 依据：V51 classes5.dex com/shilapi/xcertplay/connection/ConnectionProgressHistory.smali
+//   read(String):  smali L413-L765
+// 其余方法（<init> / create / create$lambda$8 / create$lambda$8$lambda$7 / median）
+// 在 java/ConnectionProgressHistory.java 中已由 jadx 正常还原。
+// ============================================================================
+
+private static final int MAX_SAMPLES = 20;
+
+// 读取某个 profile key 下的历史样本，过滤坏数据；任何异常都吞掉（runCatching）
+private fun read(profile: String): List<ConnectionTiming> = runCatching {
+    val arr = JSONArray(prefs.getString(profile, "[]"))
+    val out = ArrayList<ConnectionTiming>()
+    // 只取最后 20 条
+    for (i in max(0, arr.length() - MAX_SAMPLES) until arr.length()) {
+        val obj: JSONObject = arr.optJSONObject(i) ?: continue
+
+        val total: Long = obj.optLong("total", -1L)
+
+        // 10 个 step 都取出来；缺省值：WIRELESS_BOOTSTRAP / WIRELESS_JOIN 为 0，其它为 -1
+        val durations = LinkedHashMap<ConnectionStep, Long>()
+        for (step in ConnectionStep.entries) {
+            val default: Long = when (step) {
+                ConnectionStep.WIRELESS_BOOTSTRAP, ConnectionStep.WIRELESS_JOIN -> 0L
+                else -> -1L
+            }
+            durations[step] = obj.optLong(step.key, default)
+        }
+
+        // 校验 1：total 必须在 1..180000 ms
+        if (total < 1L || total >= 180001L) continue
+
+        // 校验 2：每个节点耗时必须 0..total
+        var bad = false
+        var sum = 0L
+        for (ms in durations.values) {
+            if (ms < 0L) { bad = true; break }
+            if (ms > total) { bad = true; break }
+            sum += ms
+        }
+        if (bad) continue
+
+        // 校验 3：各节点耗时之和必须等于 total
+        if (sum != total) continue
+
+        out.add(ConnectionTiming(durations, total))
+    }
+    out
+}.getOrElse { emptyList() }
+
+// 备注（jadx 里 read 是带 bytecode 注释的空壳 methods，不能直接编译）：
+// - 上述逻辑与 smali 一一对应；变量名是推测的可读名，不影响行为。
+// - ConnectionTiming 构造签名 (Map<ConnectionStep, Long> durations, long totalMillis)。
+// - prefs 为 SharedPreferences("connection_progress_v2")，value 为 JSON 数组字符串。

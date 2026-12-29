@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 摘自 V51 APK res/values-zh-rCN/strings.xml：连接页（CpStageArt / ConnectionProgressPanel / 旧等待页）引用的字符串，共 53 条，保持原文与转义。 -->
+<resources>
+<string name="back_to_diplay">返回 DiPlay</string>
+<string name="carplay">CarPlay</string>
+<string name="connect_progress_cancelled">连接已停止</string>
+<string name="connect_progress_channel">启动数据通道</string>
+<string name="connect_progress_complete">首帧已输出 · 共 %1$s 秒</string>
+<string name="connect_progress_control">配对与认证</string>
+<string name="connect_progress_device">连接 iPhone</string>
+<string name="connect_progress_estimate">预计还需约 %1$s 秒 · 通常共 %2$s 秒 · 最近 %3$s 次同类连接</string>
+<string name="connect_progress_failed">连接中断，请查看下方提示。</string>
+<string name="connect_progress_learning">正在积累连接记录，成功连接后可显示预计耗时。</string>
+<string name="connect_progress_network">建立网络</string>
+<string name="connect_progress_overrun">已超过以往耗时，仍在等待当前环节。</string>
+<string name="connect_progress_pending">待执行</string>
+<string name="connect_progress_permissions">权限检查与授权</string>
+<string name="connect_progress_preparation">准备连接</string>
+<string name="connect_progress_retrying">正在等待重试，保留本次各节点耗时。</string>
+<string name="connect_progress_seconds">%1$s 秒</string>
+<string name="connect_progress_session">启动 CarPlay</string>
+<string name="connect_progress_skipped">无单独等待</string>
+<string name="connect_progress_summary">第 %1$s 次尝试 · 本次 %2$s 秒 · 总等待 %3$s 秒</string>
+<string name="connect_progress_system_boot">等待系统开机完成</string>
+<string name="connect_progress_task_failed">失败</string>
+<string name="connect_progress_task_retry_count">重试中 · 第%1$d次</string>
+<string name="connect_progress_task_retrying">重试中</string>
+<string name="connect_progress_task_reused">已满足／已复用</string>
+<string name="connect_progress_task_skipped">无需执行</string>
+<string name="connect_progress_user_wait">等待设备或授权，暂不估算剩余时间。</string>
+<string name="connect_progress_vehicle_auth">完成蓝牙认证</string>
+<string name="connect_progress_vehicle_bluetooth">连接 iPhone 蓝牙</string>
+<string name="connect_progress_vehicle_bootstrap">引导无线连接</string>
+<string name="connect_progress_vehicle_hotspot">准备车机热点</string>
+<string name="connect_progress_vehicle_join">等待 iPhone 入网</string>
+<string name="connect_progress_vehicle_preparation">系统就绪与准备</string>
+<string name="connect_progress_vehicle_session">建立 CarPlay 会话</string>
+<string name="connect_progress_video">输出首帧</string>
+<string name="connect_progress_wait_root">等待授权服务 · %1$s 秒</string>
+<string name="connect_progress_waiting">等待开始连接</string>
+<string name="connect_progress_wifi_enabling">正在开启 Wi-Fi</string>
+<string name="connect_progress_wifi_wait">等待 Wi-Fi 就绪</string>
+<string name="connecting_to_your_iphone">正在连接 iPhone…</string>
+<string name="diplay">DiPlay</string>
+<string name="feedback_send_this_issue">反馈此问题</string>
+<string name="getting_carplay_ready">正在准备 CarPlay…</string>
+<string name="home_license_notice">本软件免费使用。闲鱼、抖音、小红书等平台的付费二次售卖均非官方渠道，请勿付款；来源不明的版本可能存在隐私泄露风险，请谨慎使用并自行承担风险。</string>
+<string name="keep_your_iphone_nearby_with_bluetooth_and_wi_fi_on_allow">"请将 iPhone 放在附近并开启蓝牙和 Wi-Fi。
+iPhone 出现提示时允许使用 CarPlay。"</string>
+<string name="reset_carplay_wi_fi">重置 CarPlay Wi-Fi</string>
+<string name="retry_carplay_connection">重新连接</string>
+<string name="update_available_connection">发现新版本 %1$s</string>
+<string name="update_available_connection_action">点击前往“关于”页升级</string>
+<string name="update_available_connection_beta">发现新测试版 %1$s</string>
+<string name="use_a_usb_data_cable_and_unlock_your_iphone_allow_trust_an">"请使用 USB 数据线并解锁 iPhone。
+iPhone 出现提示时允许“信任”和使用 CarPlay。"</string>
+<string name="vehicle_bluetooth_connect_hint">等待蓝牙连接</string>
+<string name="vehicle_bluetooth_missing_hint">蓝牙未连接，请连接后重试</string>
+</resources>

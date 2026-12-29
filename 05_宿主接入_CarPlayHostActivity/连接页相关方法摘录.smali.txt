@@ -1,0 +1,2536 @@
+; 来源：V51_无线连接闪退修复_保留V50功能_sign.apk -> classes5.dex -> com/shilapi/xcertplay/CarPlayHostActivity.smali
+; 说明：CarPlayHostActivity 共 5 万多行，这里只摘录与『连接页 UI』直接相关的完整方法/片段。
+;       行号均指 apktool 反编译后的 CarPlayHostActivity.smali 原文行号。完整方法未做任何删改。
+;
+; 目录：
+;   [A] buildContentView()                              L5988-L7323  （整屏构建：视频层 + 旧等待页 + 连接进度面板隐藏 + CpStageArt.install）
+;   [B] buildContentView$lambda$132$lambda$131              L7410-L7497  （连接页『重试』点击：restartCarPlay(manual_retry)）
+;   [C] buildContentView$lambda$135$lambda$134              L7499-L7509  （连接页『返回』点击：showDiPlayHome()）
+;   [D] buildContentView$lambda$137                          L7511-L7608  （夜间/白天主题刷新：ConnectionProgressPanel.setNight(appNight) 等）
+;   [E] buildContentView$lambda$149                          L7610-L7616  （OnLayoutChangeListener 桥接）
+;   [F] buildContentView$updatePreparationLayout             L7729-L8160  （旧等待页响应式排版）
+;   [G] connectionProgressPanel_delegate$lambda$0             L18147-L18157（ConnectionProgressPanel 懒加载）
+;   [H] hideLegacyConnectionViews()                       L27531-L27607（隐藏旧连接页控件）
+;   [I] setConnectionStage(String,String)                 L40300-L40322（阶段文本 -> stageStatusView + CpStageArt.updateCaption）
+;   [J] onWindowFocusChanged(Z)                           L52488-L52511（窗口获焦 -> CpStageArt.onFocused()）
+;   [K] 片段：adoptBackgroundSession  L3563-L3589（接管后台会话 -> panel.bind(progress)）
+;   [L] 片段：onCreate                L50898-L50915（setContentView(buildContentView()) -> hideLegacyConnectionViews()）
+;   [M] 片段：startCarPlay            L43490-L43512（panel.begin(config) -> CpStageArt.onRender(progress)）
+;   [N] 片段：startCarPlay            L44530-L44562（配置异常 -> panel.failed()）
+;   [O] 片段：reconnectAfterLoss      L36368-L36390（失败 -> panel.failed()）
+;   [P] 片段：reconnectAfterLoss      L36518-L36542（重试 -> panel.retrying()）
+;   [Q] 片段：restartCarPlay          L38926-L38946（重试 -> panel.retrying()）
+;   [R] restartCarPlay$lambda$507$lambda$506              L39256-L39340（teardown_incomplete -> panel.failed()）
+;   [S] 片段：shutdown                L42182-L42202（停止 -> panel.cancelled()）
+;   [T] 片段：stopPioneerRecovery     L45343-L45368（恢复停止 -> panel.failed()）
+
+; ======================================================================
+; [A] buildContentView()  —  L5988-L7323
+; ======================================================================
+
+.method private final buildContentView()Landroid/view/View;
+    .locals 36
+
+    move-object/from16 v2, p0
+
+    new-instance v14, Landroid/widget/FrameLayout;
+
+    move-object v15, v2
+
+    check-cast v15, Landroid/content/Context;
+
+    invoke-direct {v14, v15}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V
+
+    const/high16 v0, -0x1000000
+
+    invoke-virtual {v14, v0}, Landroid/widget/FrameLayout;->setBackgroundColor(I)V
+
+    new-instance v0, Landroid/view/TextureView;
+
+    invoke-direct {v0, v15}, Landroid/view/TextureView;-><init>(Landroid/content/Context;)V
+
+    const/4 v1, 0x0
+
+    invoke-virtual {v0, v1}, Landroid/view/TextureView;->setOpaque(Z)V
+
+    iget-object v3, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->textureListener:Lcom/shilapi/xcertplay/CarPlayHostActivity$textureListener$1;
+
+    check-cast v3, Landroid/view/TextureView$SurfaceTextureListener;
+
+    invoke-virtual {v0, v3}, Landroid/view/TextureView;->setSurfaceTextureListener(Landroid/view/TextureView$SurfaceTextureListener;)V
+
+    new-instance v3, Lcom/shilapi/xcertplay/CarPlayPicture$Binding;
+
+    invoke-direct {v3, v0}, Lcom/shilapi/xcertplay/CarPlayPicture$Binding;-><init>(Landroid/view/TextureView;)V
+
+    iput-object v3, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->pictureBinding:Lcom/shilapi/xcertplay/CarPlayPicture$Binding;
+
+    new-instance v3, Landroid/view/View;
+
+    invoke-direct {v3, v15}, Landroid/view/View;-><init>(Landroid/content/Context;)V
+
+    const/4 v4, 0x1
+
+    invoke-virtual {v3, v4}, Landroid/view/View;->setClickable(Z)V
+
+    new-instance v5, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda118;
+
+    invoke-direct {v5, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda118;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;)V
+
+    invoke-virtual {v3, v5}, Landroid/view/View;->setOnTouchListener(Landroid/view/View$OnTouchListener;)V
+
+    move-object v5, v0
+
+    check-cast v5, Landroid/view/View;
+
+    new-instance v6, Landroid/widget/FrameLayout$LayoutParams;
+
+    const/4 v7, -0x1
+
+    invoke-direct {v6, v7, v7}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v6, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v14, v5, v6}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    new-instance v6, Lcom/shilapi/xcertplay/CarPlayBlackCornerOverlay;
+
+    invoke-direct {v6, v15}, Lcom/shilapi/xcertplay/CarPlayBlackCornerOverlay;-><init>(Landroid/content/Context;)V
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->localCornerRadius()I
+
+    move-result v8
+
+    invoke-virtual {v6, v8}, Lcom/shilapi/xcertplay/CarPlayBlackCornerOverlay;->setRadiusDp(I)V
+
+    move-object v8, v6
+
+    check-cast v8, Landroid/view/View;
+
+    new-instance v9, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v9, v7, v7}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v9, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v14, v8, v9}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    iput-object v6, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->blackCornerOverlay:Lcom/shilapi/xcertplay/CarPlayBlackCornerOverlay;
+
+    new-instance v6, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v6, v7, v7}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v6, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v14, v3, v6}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    new-instance v6, Landroid/widget/FrameLayout;
+
+    invoke-direct {v6, v15}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V
+
+    invoke-virtual {v6, v4}, Landroid/widget/FrameLayout;->setClickable(Z)V
+
+    new-instance v8, Landroid/widget/LinearLayout;
+
+    invoke-direct {v8, v15}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
+
+    invoke-virtual {v8, v4}, Landroid/widget/LinearLayout;->setOrientation(I)V
+
+    const/16 v9, 0x11
+
+    invoke-virtual {v8, v9}, Landroid/widget/LinearLayout;->setGravity(I)V
+
+    invoke-virtual {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v10
+
+    invoke-virtual {v10}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+
+    move-result-object v10
+
+    iget v10, v10, Landroid/content/res/Configuration;->smallestScreenWidthDp:I
+
+    const/16 v11, 0x258
+
+    if-lt v10, v11, :cond_0
+
+    move/from16 v16, v4
+
+    goto :goto_0
+
+    :cond_0
+    move/from16 v16, v1
+
+    :goto_0
+    sget-object v10, Lcom/shilapi/xcertplay/AirPlayPersistence;->INSTANCE:Lcom/shilapi/xcertplay/AirPlayPersistence;
+
+    invoke-virtual {v10, v15}, Lcom/shilapi/xcertplay/AirPlayPersistence;->loadShowFreeSafetyNotice(Landroid/content/Context;)Z
+
+    move-result v17
+
+    new-instance v12, Landroid/widget/TextView;
+
+    invoke-direct {v12, v15}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    sget v10, Lcom/shilapi/xcertplay/host/R$string;->home_license_notice:I
+
+    invoke-virtual {v2, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v10
+
+    check-cast v10, Ljava/lang/CharSequence;
+
+    invoke-virtual {v12, v10}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    const v10, 0x800003
+
+    invoke-virtual {v12, v10}, Landroid/widget/TextView;->setGravity(I)V
+
+    invoke-virtual {v12, v1}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
+
+    invoke-virtual {v12, v1}, Landroid/widget/TextView;->setFocusable(Z)V
+
+    if-eqz v17, :cond_1
+
+    move v11, v1
+
+    goto :goto_1
+
+    :cond_1
+    const/16 v11, 0x8
+
+    :goto_1
+    invoke-virtual {v12, v11}, Landroid/widget/TextView;->setVisibility(I)V
+
+    new-instance v11, Landroid/widget/ImageView;
+
+    invoke-direct {v11, v15}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
+
+    sget v13, Lcom/shilapi/xcertplay/host/R$drawable;->ic_carplay:I
+
+    invoke-virtual {v11, v13}, Landroid/widget/ImageView;->setImageResource(I)V
+
+    sget v13, Lcom/shilapi/xcertplay/host/R$string;->carplay:I
+
+    invoke-virtual {v2, v13}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v13
+
+    check-cast v13, Ljava/lang/CharSequence;
+
+    invoke-virtual {v11, v13}, Landroid/widget/ImageView;->setContentDescription(Ljava/lang/CharSequence;)V
+
+    move-object v13, v11
+
+    check-cast v13, Landroid/view/View;
+
+    new-instance v10, Landroid/widget/LinearLayout$LayoutParams;
+
+    const/16 v4, 0x58
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v7
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v4
+
+    invoke-direct {v10, v7, v4}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    check-cast v10, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v13, v10}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    new-instance v4, Landroid/widget/TextView;
+
+    invoke-direct {v4, v15}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    sget v7, Lcom/shilapi/xcertplay/host/R$string;->diplay:I
+
+    invoke-virtual {v2, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v7
+
+    check-cast v7, Ljava/lang/CharSequence;
+
+    invoke-virtual {v4, v7}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    invoke-virtual {v4, v9}, Landroid/widget/TextView;->setGravity(I)V
+
+    const-string v7, "sans-serif-medium"
+
+    invoke-static {v7, v1}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;
+
+    move-result-object v7
+
+    invoke-virtual {v4, v7}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
+
+    move-object v7, v4
+
+    check-cast v7, Landroid/view/View;
+
+    invoke-virtual {v8, v7}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    new-instance v13, Landroid/widget/TextView;
+
+    invoke-direct {v13, v15}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    sget v7, Lcom/shilapi/xcertplay/host/R$string;->getting_carplay_ready:I
+
+    invoke-virtual {v2, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v7
+
+    check-cast v7, Ljava/lang/CharSequence;
+
+    invoke-virtual {v13, v7}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    invoke-virtual {v13, v9}, Landroid/widget/TextView;->setGravity(I)V
+
+    move-object v7, v13
+
+    check-cast v7, Landroid/view/View;
+
+    invoke-virtual {v8, v7}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v7
+
+    invoke-virtual {v7}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->getParent()Landroid/view/ViewParent;
+
+    move-result-object v7
+
+    instance-of v10, v7, Landroid/view/ViewGroup;
+
+    const/16 v21, 0x0
+
+    if-eqz v10, :cond_2
+
+    check-cast v7, Landroid/view/ViewGroup;
+
+    goto :goto_2
+
+    :cond_2
+    move-object/from16 v7, v21
+
+    :goto_2
+    if-eqz v7, :cond_3
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v10
+
+    check-cast v10, Landroid/view/View;
+
+    invoke-virtual {v7, v10}, Landroid/view/ViewGroup;->removeView(Landroid/view/View;)V
+
+    sget-object v7, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    :cond_3
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v7
+
+    const/16 v10, 0x8
+
+    invoke-virtual {v7, v10}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->setVisibility(I)V
+
+    const/16 v10, 0x8
+
+    invoke-virtual {v13, v10}, Landroid/widget/TextView;->setVisibility(I)V
+
+    iget-boolean v10, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wirelessEnabled:Z
+
+    move/from16 v22, v1
+
+    iget-object v1, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wirelessHotspotMode:Lcom/shilapi/xcertplay/orchestration/WirelessHotspotMode;
+
+    sget-object v9, Lcom/shilapi/xcertplay/orchestration/WirelessHotspotMode;->PIONEER_VEHICLE:Lcom/shilapi/xcertplay/orchestration/WirelessHotspotMode;
+
+    if-ne v1, v9, :cond_4
+
+    const/4 v1, 0x1
+
+    goto :goto_3
+
+    :cond_4
+    move/from16 v1, v22
+
+    :goto_3
+    invoke-virtual {v7, v10, v1}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->pendingTransport(ZZ)V
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v1
+
+    check-cast v1, Landroid/view/View;
+
+    new-instance v7, Landroid/widget/LinearLayout$LayoutParams;
+
+    const/4 v9, -0x2
+
+    const/4 v10, -0x1
+
+    invoke-direct {v7, v10, v9}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    const/16 v10, 0xa
+
+    invoke-direct {v2, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v10
+
+    iput v10, v7, Landroid/widget/LinearLayout$LayoutParams;->topMargin:I
+
+    const/4 v10, 0x6
+
+    invoke-direct {v2, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v10
+
+    iput v10, v7, Landroid/widget/LinearLayout$LayoutParams;->bottomMargin:I
+
+    sget-object v10, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    check-cast v7, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v1, v7}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    move-object v1, v6
+
+    new-instance v6, Landroid/widget/TextView;
+
+    invoke-direct {v6, v15}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    iget-boolean v7, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wirelessEnabled:Z
+
+    if-eqz v7, :cond_5
+
+    sget v7, Lcom/shilapi/xcertplay/host/R$string;->keep_your_iphone_nearby_with_bluetooth_and_wi_fi_on_allow:I
+
+    invoke-virtual {v2, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v7
+
+    check-cast v7, Ljava/lang/CharSequence;
+
+    goto :goto_4
+
+    :cond_5
+    sget v7, Lcom/shilapi/xcertplay/host/R$string;->use_a_usb_data_cable_and_unlock_your_iphone_allow_trust_an:I
+
+    invoke-virtual {v2, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v7
+
+    check-cast v7, Ljava/lang/CharSequence;
+
+    :goto_4
+    invoke-virtual {v6, v7}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    const/16 v7, 0x11
+
+    invoke-virtual {v6, v7}, Landroid/widget/TextView;->setGravity(I)V
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->cachedUpdateRelease()Lcom/shilapi/xcertplay/update/UpdateRelease;
+
+    move-result-object v7
+
+    goto/16 :goto_6
+
+    sget-object v10, Lcom/shilapi/xcertplay/update/UpdateChannelStore;->INSTANCE:Lcom/shilapi/xcertplay/update/UpdateChannelStore;
+
+    invoke-virtual {v10, v15}, Lcom/shilapi/xcertplay/update/UpdateChannelStore;->load(Landroid/content/Context;)Lcom/shilapi/xcertplay/update/UpdateChannel;
+
+    move-result-object v10
+
+    sget-object v9, Lcom/shilapi/xcertplay/update/UpdateChannel;->BETA:Lcom/shilapi/xcertplay/update/UpdateChannel;
+
+    if-ne v10, v9, :cond_6
+
+    sget v9, Lcom/shilapi/xcertplay/host/R$string;->update_available_connection_beta:I
+
+    goto :goto_5
+
+    :cond_6
+    sget v9, Lcom/shilapi/xcertplay/host/R$string;->update_available_connection:I
+
+    :goto_5
+    invoke-virtual {v7}, Lcom/shilapi/xcertplay/update/UpdateRelease;->getTagName()Ljava/lang/String;
+
+    move-result-object v7
+
+    move-object/from16 v19, v0
+
+    const/4 v10, 0x1
+
+    new-array v0, v10, [Ljava/lang/Object;
+
+    aput-object v7, v0, v22
+
+    invoke-virtual {v2, v9, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I[Ljava/lang/Object;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v7, "getString(...)"
+
+    invoke-static {v0, v7}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullExpressionValue(Ljava/lang/Object;Ljava/lang/String;)V
+
+    new-instance v9, Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;
+
+    sget v10, Lcom/shilapi/xcertplay/host/R$string;->update_available_connection_action:I
+
+    invoke-virtual {v2, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v10
+
+    invoke-static {v10, v7}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullExpressionValue(Ljava/lang/Object;Ljava/lang/String;)V
+
+    new-instance v7, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda119;
+
+    invoke-direct {v7, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda119;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;)V
+
+    invoke-direct {v9, v15, v0, v10, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;-><init>(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+
+    move-object v7, v9
+
+    goto :goto_7
+
+    :goto_6
+    move-object/from16 v19, v0
+
+    move-object/from16 v7, v21
+
+    :goto_7
+    if-eqz v7, :cond_7
+
+    invoke-virtual {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v10
+
+    invoke-virtual {v10}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+
+    move-result-object v10
+
+    iget v10, v10, Landroid/content/res/Configuration;->screenWidthDp:I
+
+    const/16 v0, 0x320
+
+    if-lt v10, v0, :cond_7
+
+    new-instance v0, Landroid/widget/FrameLayout;
+
+    invoke-direct {v0, v15}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V
+
+    move-object v10, v6
+
+    check-cast v10, Landroid/view/View;
+
+    new-instance v9, Landroid/widget/FrameLayout$LayoutParams;
+
+    move-object/from16 v23, v1
+
+    move-object/from16 v20, v3
+
+    const/4 v1, -0x2
+
+    const/4 v3, -0x1
+
+    invoke-direct {v9, v3, v1}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v9, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v0, v10, v9}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    move-object v9, v7
+
+    check-cast v9, Landroid/view/View;
+
+    new-instance v10, Landroid/widget/FrameLayout$LayoutParams;
+
+    const/16 v3, 0x92
+
+    invoke-direct {v2, v3}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v3
+
+    move-object/from16 v24, v4
+
+    const v4, 0x800033
+
+    invoke-direct {v10, v3, v1, v4}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+
+    check-cast v10, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v0, v9, v10}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    check-cast v0, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
+
+    const/4 v10, -0x1
+
+    invoke-direct {v3, v10, v1}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v0, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    goto :goto_8
+
+    :cond_7
+    move-object/from16 v23, v1
+
+    move-object/from16 v20, v3
+
+    move-object/from16 v24, v4
+
+    const/4 v1, -0x2
+
+    const v4, 0x800033
+
+    const/4 v10, -0x1
+
+    if-eqz v7, :cond_8
+
+    move-object v0, v7
+
+    check-cast v0, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
+
+    const/16 v9, 0x92
+
+    invoke-direct {v2, v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v9
+
+    invoke-direct {v3, v9, v1}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    const/4 v9, 0x4
+
+    invoke-direct {v2, v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v9
+
+    iput v9, v3, Landroid/widget/LinearLayout$LayoutParams;->bottomMargin:I
+
+    sget-object v9, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v0, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    :cond_8
+    move-object v0, v6
+
+    check-cast v0, Landroid/view/View;
+
+    invoke-virtual {v8, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    :goto_8
+    move-object v3, v7
+
+    new-instance v7, Landroid/widget/TextView;
+
+    invoke-direct {v7, v15}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    const/16 v0, 0x11
+
+    invoke-virtual {v7, v0}, Landroid/widget/TextView;->setGravity(I)V
+
+    const/16 v0, 0x8
+
+    invoke-virtual {v7, v0}, Landroid/widget/TextView;->setVisibility(I)V
+
+    move-object v9, v7
+
+    check-cast v9, Landroid/view/View;
+
+    invoke-virtual {v8, v9}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    move-object v9, v5
+
+    move-object v5, v13
+
+    new-instance v13, Lcom/shilapi/xcertplay/DiPlayButton;
+
+    invoke-direct {v13, v15}, Lcom/shilapi/xcertplay/DiPlayButton;-><init>(Landroid/content/Context;)V
+
+    sget v1, Lcom/shilapi/xcertplay/host/R$string;->feedback_send_this_issue:I
+
+    invoke-virtual {v2, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/CharSequence;
+
+    invoke-virtual {v13, v1}, Lcom/shilapi/xcertplay/DiPlayButton;->setText(Ljava/lang/CharSequence;)V
+
+    invoke-virtual {v13, v0}, Lcom/shilapi/xcertplay/DiPlayButton;->setVisibility(I)V
+
+    new-instance v0, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda120;
+
+    invoke-direct {v0, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda120;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;)V
+
+    invoke-virtual {v13, v0}, Lcom/shilapi/xcertplay/DiPlayButton;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+
+    iput-object v13, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->feedbackButton:Lcom/shilapi/xcertplay/DiPlayButton;
+
+    move-object v0, v13
+
+    check-cast v0, Landroid/view/View;
+
+    new-instance v1, Landroid/widget/LinearLayout$LayoutParams;
+
+    const/16 v4, 0x12c
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v10
+
+    const/16 v4, 0x40
+
+    move-object/from16 v25, v3
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v3
+
+    invoke-direct {v1, v10, v3}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    const/16 v3, 0xc
+
+    invoke-direct {v2, v3}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v10
+
+    iput v10, v1, Landroid/widget/LinearLayout$LayoutParams;->bottomMargin:I
+
+    sget-object v10, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    check-cast v1, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v0, v1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    move-object v0, v9
+
+    move-object v9, v12
+
+    new-instance v12, Lcom/shilapi/xcertplay/DiPlayButton;
+
+    invoke-direct {v12, v15}, Lcom/shilapi/xcertplay/DiPlayButton;-><init>(Landroid/content/Context;)V
+
+    sget v1, Lcom/shilapi/xcertplay/host/R$string;->reset_carplay_wi_fi:I
+
+    invoke-virtual {v2, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/CharSequence;
+
+    invoke-virtual {v12, v1}, Lcom/shilapi/xcertplay/DiPlayButton;->setText(Ljava/lang/CharSequence;)V
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v12, v1}, Lcom/shilapi/xcertplay/DiPlayButton;->setVisibility(I)V
+
+    new-instance v1, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda121;
+
+    invoke-direct {v1, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda121;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;)V
+
+    invoke-virtual {v12, v1}, Lcom/shilapi/xcertplay/DiPlayButton;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+
+    move-object v1, v12
+
+    check-cast v1, Landroid/view/View;
+
+    iput-object v1, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wifiRecoveryButton:Landroid/view/View;
+
+    new-instance v10, Landroid/widget/LinearLayout$LayoutParams;
+
+    move-object/from16 v27, v0
+
+    const/16 v3, 0x12c
+
+    invoke-direct {v2, v3}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v0
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v3
+
+    invoke-direct {v10, v0, v3}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    const/16 v0, 0xc
+
+    invoke-direct {v2, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v3
+
+    iput v3, v10, Landroid/widget/LinearLayout$LayoutParams;->bottomMargin:I
+
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    check-cast v10, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v1, v10}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    move-object v10, v11
+
+    new-instance v11, Lcom/shilapi/xcertplay/DiPlayButton;
+
+    invoke-direct {v11, v15}, Lcom/shilapi/xcertplay/DiPlayButton;-><init>(Landroid/content/Context;)V
+
+    sget v0, Lcom/shilapi/xcertplay/host/R$string;->retry_carplay_connection:I
+
+    invoke-virtual {v2, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    check-cast v0, Ljava/lang/CharSequence;
+
+    invoke-virtual {v11, v0}, Lcom/shilapi/xcertplay/DiPlayButton;->setText(Ljava/lang/CharSequence;)V
+
+    const/16 v0, 0x8
+
+    invoke-virtual {v11, v0}, Lcom/shilapi/xcertplay/DiPlayButton;->setVisibility(I)V
+
+    new-instance v1, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda122;
+
+    invoke-direct {v1, v2, v11}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda122;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/DiPlayButton;)V
+
+    invoke-virtual {v11, v1}, Lcom/shilapi/xcertplay/DiPlayButton;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+
+    move-object v1, v11
+
+    check-cast v1, Landroid/view/View;
+
+    iput-object v1, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryButton:Landroid/view/View;
+
+    new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
+
+    move-object/from16 v28, v5
+
+    const/16 v0, 0x12c
+
+    invoke-direct {v2, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v5
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v0
+
+    invoke-direct {v3, v5, v0}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    const/16 v0, 0xc
+
+    invoke-direct {v2, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v5
+
+    iput v5, v3, Landroid/widget/LinearLayout$LayoutParams;->bottomMargin:I
+
+    sget-object v5, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v1, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    new-instance v3, Lcom/shilapi/xcertplay/DiPlayButton;
+
+    invoke-direct {v3, v15}, Lcom/shilapi/xcertplay/DiPlayButton;-><init>(Landroid/content/Context;)V
+
+    sget v1, Lcom/shilapi/xcertplay/host/R$string;->back_to_diplay:I
+
+    invoke-virtual {v2, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/CharSequence;
+
+    invoke-virtual {v3, v1}, Lcom/shilapi/xcertplay/DiPlayButton;->setText(Ljava/lang/CharSequence;)V
+
+    new-instance v1, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda123;
+
+    invoke-direct {v1, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda123;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;)V
+
+    invoke-virtual {v3, v1}, Lcom/shilapi/xcertplay/DiPlayButton;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+
+    move-object v1, v3
+
+    check-cast v1, Landroid/view/View;
+
+    new-instance v5, Landroid/widget/LinearLayout$LayoutParams;
+
+    const/16 v0, 0x12c
+
+    invoke-direct {v2, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v0
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v4
+
+    invoke-direct {v5, v0, v4}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    check-cast v5, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v8, v1, v5}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    new-instance v0, Landroid/widget/TextView;
+
+    invoke-direct {v0, v15}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->settingsGestureHintText()Ljava/lang/String;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/CharSequence;
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    const/16 v1, 0x11
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setGravity(I)V
+
+    move-object v1, v0
+
+    check-cast v1, Landroid/view/View;
+
+    invoke-virtual {v8, v1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    move-object v1, v8
+
+    move-object v8, v0
+
+    new-instance v0, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda124;
+
+    move-object/from16 v18, v1
+
+    move-object v1, v2
+
+    move-object/from16 v29, v19
+
+    move-object/from16 v30, v20
+
+    move-object/from16 v2, v23
+
+    move-object/from16 v4, v24
+
+    move-object/from16 v31, v27
+
+    move-object/from16 v5, v28
+
+    move-object/from16 v19, v10
+
+    move-object/from16 v20, v14
+
+    const/4 v14, -0x1
+
+    move-object v10, v3
+
+    move-object/from16 v3, v25
+
+    invoke-direct/range {v0 .. v13}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda124;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;Landroid/widget/FrameLayout;Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;)V
+
+    move-object/from16 v35, v13
+
+    move-object v13, v0
+
+    move-object v0, v11
+
+    move-object v11, v4
+
+    move-object/from16 v4, v35
+
+    move-object/from16 v35, v2
+
+    move-object v2, v1
+
+    move-object/from16 v1, v35
+
+    iput-object v13, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->paintWaitingScreen:Lkotlin/jvm/functions/Function0;
+
+    invoke-interface {v13}, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+
+    new-instance v13, Landroid/widget/FrameLayout;
+
+    invoke-direct {v13, v15}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V
+
+    move-object/from16 v22, v0
+
+    move-object/from16 v0, v18
+
+    check-cast v0, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v3, v14, v14}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v13, v0, v3}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    if-eqz v17, :cond_a
+
+    move-object v0, v9
+
+    check-cast v0, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/FrameLayout$LayoutParams;
+
+    move-object/from16 v17, v4
+
+    move-object/from16 v28, v5
+
+    const v4, 0x800033
+
+    const/4 v5, -0x2
+
+    invoke-direct {v3, v14, v5, v4}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+
+    const/16 v4, 0x10
+
+    if-eqz v16, :cond_9
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v4
+
+    const/16 v5, 0x1c
+
+    invoke-direct {v2, v5}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v5
+
+    const/16 v14, 0x20
+
+    invoke-direct {v2, v14}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v14
+
+    move-object/from16 v16, v6
+
+    const/4 v6, 0x0
+
+    invoke-virtual {v3, v4, v5, v14, v6}, Landroid/widget/FrameLayout$LayoutParams;->setMargins(IIII)V
+
+    move-object/from16 v21, v7
+
+    const/16 v14, 0xc
+
+    goto :goto_9
+
+    :cond_9
+    move-object/from16 v16, v6
+
+    const/4 v6, 0x0
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v5
+
+    move-object/from16 v21, v7
+
+    const/16 v14, 0xc
+
+    invoke-direct {v2, v14}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v7
+
+    invoke-direct {v2, v4}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v4
+
+    invoke-virtual {v3, v5, v7, v4, v6}, Landroid/widget/FrameLayout$LayoutParams;->setMargins(IIII)V
+
+    :goto_9
+    sget-object v4, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v13, v0, v3}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    goto :goto_a
+
+    :cond_a
+    move-object/from16 v17, v4
+
+    move-object/from16 v28, v5
+
+    move-object/from16 v16, v6
+
+    move-object/from16 v21, v7
+
+    const/4 v6, 0x0
+
+    const/16 v14, 0xc
+
+    :goto_a
+    const/high16 v5, -0x1000000
+
+    invoke-virtual {v13, v5}, Landroid/widget/FrameLayout;->setBackgroundColor(I)V
+
+    new-instance v0, Landroid/widget/ScrollView;
+
+    invoke-direct {v0, v15}, Landroid/widget/ScrollView;-><init>(Landroid/content/Context;)V
+
+    const/4 v3, 0x1
+
+    invoke-virtual {v0, v3}, Landroid/widget/ScrollView;->setFillViewport(Z)V
+
+    invoke-virtual {v0, v3}, Landroid/widget/ScrollView;->setVerticalScrollBarEnabled(Z)V
+
+    check-cast v13, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/FrameLayout$LayoutParams;
+
+    const/4 v4, -0x1
+
+    const/4 v5, -0x2
+
+    invoke-direct {v3, v4, v5}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v0, v13, v3}, Landroid/widget/ScrollView;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    check-cast v0, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v3, v4, v4}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v1, v0, v3}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    move-object v0, v1
+
+    check-cast v0, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v3, v4, v4}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    move-object/from16 v4, v20
+
+    invoke-virtual {v4, v0, v3}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    invoke-static {v2, v4}, Lcom/shilapi/xcertplay/CpStageArt;->install(Lcom/shilapi/xcertplay/CarPlayHostActivity;Landroid/widget/FrameLayout;)V
+
+    new-instance v3, Landroid/widget/ImageView;
+
+    invoke-direct {v3, v15}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
+
+    const/16 v7, 0x8
+
+    invoke-virtual {v3, v7}, Landroid/widget/ImageView;->setVisibility(I)V
+
+    sget-object v7, Landroid/widget/ImageView$ScaleType;->FIT_XY:Landroid/widget/ImageView$ScaleType;
+
+    invoke-virtual {v3, v7}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
+
+    move-object v7, v3
+
+    check-cast v7, Landroid/view/View;
+
+    new-instance v13, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v13, v6, v6}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v13, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v4, v7, v13}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    iput-object v3, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->sidePanelBlur:Landroid/widget/ImageView;
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildSidePanel()Landroid/widget/LinearLayout;
+
+    move-result-object v3
+
+    move-object v7, v3
+
+    check-cast v7, Landroid/view/View;
+
+    new-instance v13, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v13, v6, v6}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v13, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v4, v7, v13}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    iput-object v3, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->sidePanel:Landroid/widget/LinearLayout;
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildSidePanelTab()Landroid/view/View;
+
+    move-result-object v3
+
+    new-instance v7, Landroid/widget/FrameLayout$LayoutParams;
+
+    invoke-direct {v7, v6, v6}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+
+    check-cast v7, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v4, v3, v7}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    iput-object v3, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->sidePanelTab:Landroid/view/View;
+
+    move/from16 v26, v14
+
+    move-object/from16 v14, v16
+
+    move-object/from16 v16, v8
+
+    new-instance v8, Lkotlin/jvm/internal/Ref$IntRef;
+
+    invoke-direct {v8}, Lkotlin/jvm/internal/Ref$IntRef;-><init>()V
+
+    const/4 v3, -0x1
+
+    iput v3, v8, Lkotlin/jvm/internal/Ref$IntRef;->element:I
+
+    move-object v3, v0
+
+    new-instance v0, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda125;
+
+    move-object/from16 v34, v3
+
+    move-object/from16 v32, v4
+
+    move-object v3, v10
+
+    move-object v5, v12
+
+    move-object/from16 v33, v15
+
+    move-object/from16 v4, v17
+
+    move-object/from16 v10, v19
+
+    move-object/from16 v15, v21
+
+    move-object/from16 v6, v22
+
+    move-object/from16 v7, v25
+
+    move-object/from16 v13, v28
+
+    move-object v12, v9
+
+    move-object/from16 v9, v18
+
+    invoke-direct/range {v0 .. v16}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda125;-><init>(Landroid/widget/FrameLayout;Lcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;Lkotlin/jvm/internal/Ref$IntRef;Landroid/widget/LinearLayout;Landroid/widget/ImageView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;)V
+
+    move-object v2, v3
+
+    move-object v3, v7
+
+    move-object v7, v0
+
+    move-object v0, v5
+
+    move-object v5, v13
+
+    invoke-virtual {v1, v7}, Landroid/widget/FrameLayout;->addOnLayoutChangeListener(Landroid/view/View$OnLayoutChangeListener;)V
+
+    move-object/from16 v28, v5
+
+    move-object v5, v0
+
+    new-instance v0, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda126;
+
+    move-object v7, v3
+
+    move-object/from16 v13, v28
+
+    move-object v3, v2
+
+    move-object/from16 v2, p0
+
+    invoke-direct/range {v0 .. v16}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda126;-><init>(Landroid/widget/FrameLayout;Lcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;Lkotlin/jvm/internal/Ref$IntRef;Landroid/widget/LinearLayout;Landroid/widget/ImageView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;)V
+
+    move-object v5, v13
+
+    move-object/from16 v8, v16
+
+    move-object/from16 v3, v34
+
+    invoke-static {v3, v0}, Landroidx/core/view/ViewCompat;->setOnApplyWindowInsetsListener(Landroid/view/View;Landroidx/core/view/OnApplyWindowInsetsListener;)V
+
+    invoke-static {v3}, Landroidx/core/view/ViewCompat;->requestApplyInsets(Landroid/view/View;)V
+
+    new-instance v0, Lcom/shilapi/xcertplay/FpsCounterOverlay;
+
+    iget-object v1, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->mainHandler:Landroid/os/Handler;
+
+    new-instance v4, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda127;
+
+    invoke-direct {v4, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity$$ExternalSyntheticLambda127;-><init>(Lcom/shilapi/xcertplay/CarPlayHostActivity;)V
+
+    move-object/from16 v6, v33
+
+    invoke-direct {v0, v6, v1, v4}, Lcom/shilapi/xcertplay/FpsCounterOverlay;-><init>(Landroid/content/Context;Landroid/os/Handler;Lkotlin/jvm/functions/Function0;)V
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/FpsCounterOverlay;->getView()Landroid/widget/TextView;
+
+    move-result-object v1
+
+    check-cast v1, Landroid/view/View;
+
+    new-instance v4, Landroid/widget/FrameLayout$LayoutParams;
+
+    const/16 v7, 0x35
+
+    const/4 v9, -0x2
+
+    invoke-direct {v4, v9, v9, v7}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+
+    const/16 v7, 0xc
+
+    invoke-direct {v2, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v9
+
+    invoke-direct {v2, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v7
+
+    const/4 v10, 0x0
+
+    invoke-virtual {v4, v10, v9, v7, v10}, Landroid/widget/FrameLayout$LayoutParams;->setMargins(IIII)V
+
+    sget-object v7, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    check-cast v4, Landroid/view/ViewGroup$LayoutParams;
+
+    move-object/from16 v7, v32
+
+    invoke-virtual {v7, v1, v4}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    iput-object v0, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->fpsCounter:Lcom/shilapi/xcertplay/FpsCounterOverlay;
+
+    move-object/from16 v0, v31
+
+    iput-object v0, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->videoView:Landroid/view/View;
+
+    sget-object v0, Lcom/shilapi/xcertplay/AirPlayPersistence;->INSTANCE:Lcom/shilapi/xcertplay/AirPlayPersistence;
+
+    invoke-virtual {v0, v6}, Lcom/shilapi/xcertplay/AirPlayPersistence;->loadSmoothVideo(Landroid/content/Context;)Z
+
+    move-result v0
+
+    iput-boolean v0, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->smoothVideo:Z
+
+    sget-object v0, Lcom/shilapi/xcertplay/AirPlayPersistence;->INSTANCE:Lcom/shilapi/xcertplay/AirPlayPersistence;
+
+    invoke-virtual {v0, v6}, Lcom/shilapi/xcertplay/AirPlayPersistence;->loadDirectVideoOutput(Landroid/content/Context;)Z
+
+    move-result v0
+
+    iput-boolean v0, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->directVideoOutput:Z
+
+    move-object/from16 v0, v29
+
+    invoke-direct {v2, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->observeVideoWindow(Landroid/view/TextureView;)V
+
+    move-object/from16 v0, v30
+
+    iput-object v0, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->gestureOverlay:Landroid/view/View;
+
+    iput-object v8, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->settingsGestureHint:Landroid/widget/TextView;
+
+    iput-object v5, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->stageStatusView:Landroid/widget/TextView;
+
+    iput-object v14, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionInstructionsView:Landroid/widget/TextView;
+
+    iput-object v15, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionHelpView:Landroid/widget/TextView;
+
+    iput-object v3, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionPanel:Landroid/view/View;
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->updateDebugOverlays()V
+
+    move-object v14, v7
+
+    check-cast v14, Landroid/view/View;
+
+    return-object v14
+
+; ======================================================================
+; [B] buildContentView$lambda$132$lambda$131（重试）  —  L7410-L7497
+; ======================================================================
+
+.method static final buildContentView$lambda$132$lambda$131(Lcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/DiPlayButton;Landroid/view/View;)V
+    .locals 6
+
+    sget-object p2, Lcom/shilapi/xcertplay/CarPlayBackgroundSession;->INSTANCE:Lcom/shilapi/xcertplay/CarPlayBackgroundSession;
+
+    invoke-virtual {p2, p0}, Lcom/shilapi/xcertplay/CarPlayBackgroundSession;->isOwner(Ljava/lang/Object;)Z
+
+    move-result p2
+
+    if-eqz p2, :cond_1
+
+    iget-object p2, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->shuttingDown:Ljava/util/concurrent/atomic/AtomicBoolean;
+
+    invoke-virtual {p2}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
+
+    move-result p2
+
+    if-nez p2, :cond_1
+
+    iget-boolean p2, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->menuOpen:Z
+
+    if-nez p2, :cond_1
+
+    iget-boolean p2, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->handshakeResetInProgress:Z
+
+    if-eqz p2, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    const/4 p2, 0x0
+
+    iput p2, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->pioneerRecoveryAttempts:I
+
+    const-wide/16 v0, 0x0
+
+    iput-wide v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->pioneerRecoveryStartedNs:J
+
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryBudget:Lcom/shilapi/xcertplay/WirelessStartupRetryBudget;
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/WirelessStartupRetryBudget;->manualRetry()V
+
+    iput-boolean p2, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryStopped:Z
+
+    iput p2, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->reconnectAttempts:I
+
+    const/16 v0, 0x8
+
+    invoke-virtual {p1, v0}, Lcom/shilapi/xcertplay/DiPlayButton;->setVisibility(I)V
+
+    sget p1, Lcom/shilapi/xcertplay/host/R$string;->connecting_to_your_iphone:I
+
+    invoke-virtual {p0, p1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string p1, "getString(...)"
+
+    invoke-static {v1, p1}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullExpressionValue(Ljava/lang/Object;Ljava/lang/String;)V
+
+    const/4 v4, 0x2
+
+    const/4 v5, 0x0
+
+    const/4 v2, 0x0
+
+    const-string v3, "manual_retry"
+
+    move-object v0, p0
+
+    invoke-static/range {v0 .. v5}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->restartCarPlay$default(Lcom/shilapi/xcertplay/CarPlayHostActivity;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)V
+
+    iget-boolean p0, v0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wirelessEnabled:Z
+
+    if-nez p0, :cond_1
+
+    iget-boolean p0, v0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->vpnReady:Z
+
+    if-nez p0, :cond_1
+
+    iput-boolean p2, v0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->vpnRootAttempted:Z
+
+    invoke-direct {v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->requestStartupPrerequisites()V
+
+    :cond_1
+    :goto_0
+    return-void
+.end method
+
+; ======================================================================
+; [C] buildContentView$lambda$135$lambda$134（返回）  —  L7499-L7509
+; ======================================================================
+
+.method static final buildContentView$lambda$135$lambda$134(Lcom/shilapi/xcertplay/CarPlayHostActivity;Landroid/view/View;)V
+    .locals 1
+
+    const/4 p1, 0x0
+
+    const/4 v0, 0x1
+
+    invoke-static {p0, p1, v0, p1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->showDiPlayHome$default(Lcom/shilapi/xcertplay/CarPlayHostActivity;Ljava/lang/String;ILjava/lang/Object;)V
+
+    return-void
+.end method
+
+; ======================================================================
+; [D] buildContentView$lambda$137（主题刷新）  —  L7511-L7608
+; ======================================================================
+
+.method static final buildContentView$lambda$137(Lcom/shilapi/xcertplay/CarPlayHostActivity;Landroid/widget/FrameLayout;Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;)Lkotlin/Unit;
+    .locals 2
+
+    sget-object v0, Lcom/shilapi/xcertplay/WaitingScreenColors;->Companion:Lcom/shilapi/xcertplay/WaitingScreenColors$Companion;
+
+    iget-boolean v1, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->appNight:Z
+
+    invoke-virtual {v0, v1}, Lcom/shilapi/xcertplay/WaitingScreenColors$Companion;->of(Z)Lcom/shilapi/xcertplay/WaitingScreenColors;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/WaitingScreenColors;->getBackground()I
+
+    move-result v1
+
+    invoke-virtual {p1, v1}, Landroid/widget/FrameLayout;->setBackgroundColor(I)V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object p1
+
+    iget-boolean v1, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->appNight:Z
+
+    invoke-virtual {p1, v1}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->setNight(Z)V
+
+    if-eqz p2, :cond_0
+
+    iget-boolean p1, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->appNight:Z
+
+    invoke-virtual {p2, p1}, Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;->setNight(Z)V
+
+    :cond_0
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/WaitingScreenColors;->getText()I
+
+    move-result p1
+
+    invoke-virtual {p3, p1}, Landroid/widget/TextView;->setTextColor(I)V
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/WaitingScreenColors;->getText()I
+
+    move-result p1
+
+    invoke-virtual {p4, p1}, Landroid/widget/TextView;->setTextColor(I)V
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/WaitingScreenColors;->getSecondary()I
+
+    move-result p1
+
+    invoke-virtual {p5, p1}, Landroid/widget/TextView;->setTextColor(I)V
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/WaitingScreenColors;->getSecondary()I
+
+    move-result p1
+
+    invoke-virtual {p6, p1}, Landroid/widget/TextView;->setTextColor(I)V
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/WaitingScreenColors;->getSecondary()I
+
+    move-result p1
+
+    invoke-virtual {p7, p1}, Landroid/widget/TextView;->setTextColor(I)V
+
+    sget-object p1, Lcom/shilapi/xcertplay/DiPlayPalette;->Companion:Lcom/shilapi/xcertplay/DiPlayPalette$Companion;
+
+    iget-boolean p0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->appNight:Z
+
+    invoke-virtual {p1, p0}, Lcom/shilapi/xcertplay/DiPlayPalette$Companion;->of(Z)Lcom/shilapi/xcertplay/DiPlayPalette;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Lcom/shilapi/xcertplay/DiPlayPalette;->getWarning()I
+
+    move-result p1
+
+    invoke-virtual {p8, p1}, Landroid/widget/TextView;->setTextColor(I)V
+
+    sget-object p1, Lcom/shilapi/xcertplay/DiPlayButtonKind;->PRIMARY:Lcom/shilapi/xcertplay/DiPlayButtonKind;
+
+    const/4 p2, 0x0
+
+    invoke-virtual {p9, p1, p0, p2}, Lcom/shilapi/xcertplay/DiPlayButton;->style(Lcom/shilapi/xcertplay/DiPlayButtonKind;Lcom/shilapi/xcertplay/DiPlayPalette;Z)V
+
+    sget-object p1, Lcom/shilapi/xcertplay/DiPlayButtonKind;->SECONDARY:Lcom/shilapi/xcertplay/DiPlayButtonKind;
+
+    invoke-virtual {p10, p1, p0, p2}, Lcom/shilapi/xcertplay/DiPlayButton;->style(Lcom/shilapi/xcertplay/DiPlayButtonKind;Lcom/shilapi/xcertplay/DiPlayPalette;Z)V
+
+    sget-object p1, Lcom/shilapi/xcertplay/DiPlayButtonKind;->SECONDARY:Lcom/shilapi/xcertplay/DiPlayButtonKind;
+
+    invoke-virtual {p11, p1, p0, p2}, Lcom/shilapi/xcertplay/DiPlayButton;->style(Lcom/shilapi/xcertplay/DiPlayButtonKind;Lcom/shilapi/xcertplay/DiPlayPalette;Z)V
+
+    sget-object p1, Lcom/shilapi/xcertplay/DiPlayButtonKind;->SECONDARY:Lcom/shilapi/xcertplay/DiPlayButtonKind;
+
+    invoke-virtual {p12, p1, p0, p2}, Lcom/shilapi/xcertplay/DiPlayButton;->style(Lcom/shilapi/xcertplay/DiPlayButtonKind;Lcom/shilapi/xcertplay/DiPlayPalette;Z)V
+
+    sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+
+    return-object p0
+.end method
+
+; ======================================================================
+; [E] buildContentView$lambda$149（OnLayoutChangeListener 桥接）  —  L
+; ======================================================================
+
+.method static final buildContentView$lambda$149(Landroid/widget/FrameLayout;Lcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;Lkotlin/jvm/internal/Ref$IntRef;Landroid/widget/LinearLayout;Landroid/widget/ImageView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/view/View;IIIIIIII)V
+    .locals 0
+
+    invoke-static/range {p0 .. p15}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout(Landroid/widget/FrameLayout;Lcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;Lkotlin/jvm/internal/Ref$IntRef;Landroid/widget/LinearLayout;Landroid/widget/ImageView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;)V
+
+    return-void
+.end method
+
+; ======================================================================
+; [F] buildContentView$updatePreparationLayout（旧等待页响应式排版）  —  L
+; ======================================================================
+
+.method private static final buildContentView$updatePreparationLayout(Landroid/widget/FrameLayout;Lcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/DiPlayButton;Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;Lkotlin/jvm/internal/Ref$IntRef;Landroid/widget/LinearLayout;Landroid/widget/ImageView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;)V
+    .locals 17
+
+    move-object/from16 v0, p1
+
+    move-object/from16 v1, p6
+
+    move-object/from16 v2, p7
+
+    move-object/from16 v3, p10
+
+    move-object/from16 v4, p13
+
+    move-object/from16 v5, p14
+
+    move-object/from16 v6, p15
+
+    invoke-virtual/range {p0 .. p0}, Landroid/widget/FrameLayout;->getHeight()I
+
+    move-result v7
+
+    invoke-virtual/range {p0 .. p0}, Landroid/widget/FrameLayout;->getPaddingTop()I
+
+    move-result v8
+
+    sub-int/2addr v7, v8
+
+    invoke-virtual/range {p0 .. p0}, Landroid/widget/FrameLayout;->getPaddingBottom()I
+
+    move-result v8
+
+    sub-int/2addr v7, v8
+
+    if-gtz v7, :cond_0
+
+    goto/16 :goto_1
+
+    :cond_0
+    int-to-float v8, v7
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v9
+
+    invoke-virtual {v9}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+
+    move-result-object v9
+
+    iget v9, v9, Landroid/util/DisplayMetrics;->density:F
+
+    div-float/2addr v8, v9
+
+    const/high16 v9, 0x43700000    # 240.0f
+
+    sub-float/2addr v8, v9
+
+    div-float/2addr v8, v9
+
+    const/4 v9, 0x0
+
+    const/high16 v10, 0x3f800000    # 1.0f
+
+    invoke-static {v8, v9, v10}, Lkotlin/ranges/RangesKt;->coerceIn(FFF)F
+
+    move-result v8
+
+    invoke-virtual/range {p0 .. p0}, Landroid/widget/FrameLayout;->getWidth()I
+
+    move-result v9
+
+    invoke-virtual/range {p0 .. p0}, Landroid/widget/FrameLayout;->getPaddingLeft()I
+
+    move-result v10
+
+    sub-int/2addr v9, v10
+
+    invoke-virtual/range {p0 .. p0}, Landroid/widget/FrameLayout;->getPaddingRight()I
+
+    move-result v10
+
+    sub-int/2addr v9, v10
+
+    const/16 v10, 0x30
+
+    invoke-direct {v0, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v11
+
+    sub-int/2addr v9, v11
+
+    const/16 v11, 0x12c
+
+    invoke-direct {v0, v11}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v11
+
+    invoke-direct {v0, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v12
+
+    invoke-static {v9, v12}, Lkotlin/ranges/RangesKt;->coerceAtLeast(II)I
+
+    move-result v12
+
+    invoke-static {v11, v12}, Ljava/lang/Math;->min(II)I
+
+    move-result v11
+
+    const/4 v12, 0x4
+
+    new-array v12, v12, [Lcom/shilapi/xcertplay/DiPlayButton;
+
+    const/4 v13, 0x0
+
+    aput-object p2, v12, v13
+
+    const/4 v14, 0x1
+
+    aput-object p3, v12, v14
+
+    const/4 v15, 0x2
+
+    aput-object p4, v12, v15
+
+    move/from16 p0, v14
+
+    const/4 v14, 0x3
+
+    aput-object p5, v12, v14
+
+    invoke-static {v12}, Lkotlin/collections/CollectionsKt;->listOf([Ljava/lang/Object;)Ljava/util/List;
+
+    move-result-object v12
+
+    invoke-interface {v12}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v12
+
+    :goto_0
+    invoke-interface {v12}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v16
+
+    if-eqz v16, :cond_2
+
+    invoke-interface {v12}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v16
+
+    move/from16 p3, v15
+
+    move-object/from16 v15, v16
+
+    check-cast v15, Lcom/shilapi/xcertplay/DiPlayButton;
+
+    invoke-virtual {v15}, Lcom/shilapi/xcertplay/DiPlayButton;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+
+    move-result-object v14
+
+    iget v14, v14, Landroid/view/ViewGroup$LayoutParams;->width:I
+
+    if-eq v14, v11, :cond_1
+
+    invoke-virtual {v15}, Lcom/shilapi/xcertplay/DiPlayButton;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+
+    move-result-object v14
+
+    iput v11, v14, Landroid/view/ViewGroup$LayoutParams;->width:I
+
+    invoke-virtual {v15, v14}, Lcom/shilapi/xcertplay/DiPlayButton;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+
+    :cond_1
+    move/from16 v15, p3
+
+    const/4 v14, 0x3
+
+    goto :goto_0
+
+    :cond_2
+    move/from16 p3, v15
+
+    if-eqz v1, :cond_3
+
+    const/16 v11, 0x92
+
+    invoke-direct {v0, v11}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v11
+
+    invoke-direct {v0, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v10
+
+    invoke-static {v9, v10}, Lkotlin/ranges/RangesKt;->coerceAtLeast(II)I
+
+    move-result v9
+
+    invoke-static {v11, v9}, Ljava/lang/Math;->min(II)I
+
+    move-result v9
+
+    invoke-virtual {v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+
+    move-result-object v10
+
+    iget v10, v10, Landroid/view/ViewGroup$LayoutParams;->width:I
+
+    if-eq v10, v9, :cond_3
+
+    invoke-virtual {v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+
+    move-result-object v10
+
+    iput v9, v10, Landroid/view/ViewGroup$LayoutParams;->width:I
+
+    invoke-virtual {v1, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity$WaitingUpdateNotice;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+
+    :cond_3
+    iget v1, v2, Lkotlin/jvm/internal/Ref$IntRef;->element:I
+
+    if-ne v1, v7, :cond_4
+
+    :goto_1
+    return-void
+
+    :cond_4
+    iput v7, v2, Lkotlin/jvm/internal/Ref$IntRef;->element:I
+
+    const/16 v1, 0x18
+
+    invoke-direct {v0, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v2
+
+    const/high16 v7, 0x41800000    # 16.0f
+
+    const/high16 v9, 0x42000000    # 32.0f
+
+    invoke-static {v0, v8, v7, v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v10
+
+    invoke-direct {v0, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->dp(I)I
+
+    move-result v1
+
+    invoke-static {v0, v8, v7, v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v11
+
+    move-object/from16 v12, p8
+
+    invoke-virtual {v12, v2, v10, v1, v11}, Landroid/widget/LinearLayout;->setPadding(IIII)V
+
+    const/high16 v1, 0x42400000    # 48.0f
+
+    invoke-static {v0, v8, v9, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v1
+
+    new-instance v2, Landroid/widget/LinearLayout$LayoutParams;
+
+    invoke-direct {v2, v1, v1}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    check-cast v2, Landroid/view/ViewGroup$LayoutParams;
+
+    move-object/from16 v1, p9
+
+    invoke-virtual {v1, v2}, Landroid/widget/ImageView;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+
+    const/high16 v1, 0x41b00000    # 22.0f
+
+    const/high16 v2, 0x41e00000    # 28.0f
+
+    invoke-static {v8, v1, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$size(FFF)F
+
+    move-result v1
+
+    invoke-virtual {v3, v1}, Landroid/widget/TextView;->setTextSize(F)V
+
+    move-object/from16 v2, p11
+
+    invoke-virtual {v2, v1}, Landroid/widget/TextView;->setTextSize(F)V
+
+    const/high16 v1, 0x40800000    # 4.0f
+
+    const/high16 v2, 0x41200000    # 10.0f
+
+    invoke-static {v0, v8, v1, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v9
+
+    const/high16 v10, 0x41000000    # 8.0f
+
+    invoke-static {v0, v8, v1, v10}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v1
+
+    invoke-virtual {v3, v13, v9, v13, v1}, Landroid/widget/TextView;->setPadding(IIII)V
+
+    const/high16 v1, 0x41980000    # 19.0f
+
+    invoke-static {v8, v7, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$size(FFF)F
+
+    move-result v1
+
+    move-object/from16 v3, p12
+
+    invoke-virtual {v3, v1}, Landroid/widget/TextView;->setTextSize(F)V
+
+    const/high16 v1, 0x41700000    # 15.0f
+
+    const/high16 v3, 0x41880000    # 17.0f
+
+    invoke-static {v8, v1, v3}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$size(FFF)F
+
+    move-result v7
+
+    invoke-virtual {v4, v7}, Landroid/widget/TextView;->setTextSize(F)V
+
+    const/high16 v7, 0x40c00000    # 6.0f
+
+    invoke-static {v0, v8, v7, v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v7
+
+    const/high16 v9, 0x41600000    # 14.0f
+
+    invoke-static {v0, v8, v10, v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v11
+
+    invoke-virtual {v4, v13, v7, v13, v11}, Landroid/widget/TextView;->setPadding(IIII)V
+
+    invoke-static {v8, v1, v3}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$size(FFF)F
+
+    move-result v1
+
+    invoke-virtual {v5, v1}, Landroid/widget/TextView;->setTextSize(F)V
+
+    invoke-static {v0, v8, v10, v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v1
+
+    const/high16 v4, 0x41400000    # 12.0f
+
+    const/high16 v7, 0x41c00000    # 24.0f
+
+    invoke-static {v0, v8, v4, v7}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v4
+
+    invoke-virtual {v5, v13, v1, v13, v4}, Landroid/widget/TextView;->setPadding(IIII)V
+
+    const/4 v1, 0x3
+
+    new-array v1, v1, [Lcom/shilapi/xcertplay/DiPlayButton;
+
+    aput-object p2, v1, v13
+
+    aput-object p4, v1, p0
+
+    aput-object p5, v1, p3
+
+    invoke-static {v1}, Lkotlin/collections/CollectionsKt;->listOf([Ljava/lang/Object;)Ljava/util/List;
+
+    move-result-object v1
+
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v1
+
+    :goto_2
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v4
+
+    if-eqz v4, :cond_5
+
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v4
+
+    check-cast v4, Lcom/shilapi/xcertplay/DiPlayButton;
+
+    const/high16 v5, 0x41900000    # 18.0f
+
+    invoke-static {v8, v3, v5}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$size(FFF)F
+
+    move-result v5
+
+    invoke-virtual {v4, v5}, Lcom/shilapi/xcertplay/DiPlayButton;->setTextSize(F)V
+
+    invoke-virtual {v4}, Lcom/shilapi/xcertplay/DiPlayButton;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+
+    move-result-object v5
+
+    const/high16 v7, 0x42480000    # 50.0f
+
+    const/high16 v9, 0x42800000    # 64.0f
+
+    invoke-static {v0, v8, v7, v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v7
+
+    iput v7, v5, Landroid/view/ViewGroup$LayoutParams;->height:I
+
+    invoke-virtual {v4, v5}, Lcom/shilapi/xcertplay/DiPlayButton;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+
+    goto :goto_2
+
+    :cond_5
+    const/high16 v1, 0x41480000    # 12.5f
+
+    const/high16 v3, 0x41500000    # 13.0f
+
+    invoke-static {v8, v1, v3}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$size(FFF)F
+
+    move-result v1
+
+    invoke-virtual {v6, v1}, Landroid/widget/TextView;->setTextSize(F)V
+
+    const/high16 v1, 0x41a00000    # 20.0f
+
+    invoke-static {v0, v8, v2, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView$updatePreparationLayout$spacing(Lcom/shilapi/xcertplay/CarPlayHostActivity;FFF)I
+
+    move-result v0
+
+    invoke-virtual {v6, v13, v0, v13, v13}, Landroid/widget/TextView;->setPadding(IIII)V
+
+    return-void
+.end method
+
+; ======================================================================
+; [G] connectionProgressPanel_delegate$lambda$0  —  L18147-L18157
+; ======================================================================
+
+.method static final connectionProgressPanel_delegate$lambda$0(Lcom/shilapi/xcertplay/CarPlayHostActivity;)Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+    .locals 1
+
+    new-instance v0, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    check-cast p0, Landroid/content/Context;
+
+    invoke-direct {v0, p0}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;-><init>(Landroid/content/Context;)V
+
+    return-object v0
+.end method
+
+; ======================================================================
+; [H] hideLegacyConnectionViews()  —  L27531-L27607
+; ======================================================================
+
+.method private final hideLegacyConnectionViews()V
+    .locals 2
+
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionPanel:Landroid/view/View;
+
+    if-eqz v0, :cond_0
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+
+    :cond_0
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->statusScrollView:Landroid/widget/ScrollView;
+
+    if-eqz v0, :cond_1
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/widget/ScrollView;->setVisibility(I)V
+
+    :cond_1
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->statusView:Landroid/widget/TextView;
+
+    if-eqz v0, :cond_2
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setVisibility(I)V
+
+    :cond_2
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->stageStatusView:Landroid/widget/TextView;
+
+    if-eqz v0, :cond_3
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setVisibility(I)V
+
+    :cond_3
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionInstructionsView:Landroid/widget/TextView;
+
+    if-eqz v0, :cond_4
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setVisibility(I)V
+
+    :cond_4
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionHelpView:Landroid/widget/TextView;
+
+    if-eqz v0, :cond_5
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setVisibility(I)V
+
+    :cond_5
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryButton:Landroid/view/View;
+
+    if-eqz v0, :cond_6
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+
+    :cond_6
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wifiRecoveryButton:Landroid/view/View;
+
+    if-eqz v0, :cond_7
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+
+    :cond_7
+    return-void
+.end method
+
+; ======================================================================
+; [I] setConnectionStage(String,String)  —  L40300-L40323
+; ======================================================================
+
+.method private final setConnectionStage(Ljava/lang/String;Ljava/lang/String;)V
+    .locals 2
+
+    iput-object p1, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->latestStage:Ljava/lang/String;
+
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->stageStatusView:Landroid/widget/TextView;
+
+    if-eqz v0, :cond_0
+
+    invoke-direct {p0, p1, p2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->friendlyStage(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    move-object p1, v1
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    :cond_0
+    invoke-static {p1}, Lcom/shilapi/xcertplay/CpStageArt;->updateCaption(Ljava/lang/String;)V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->updateDebugOverlays()V
+
+    return-void
+.end method
+
+; ======================================================================
+; [J] onWindowFocusChanged(Z)  —  L52488-L52511
+; ======================================================================
+
+.method public onWindowFocusChanged(Z)V
+    .locals 2
+
+    invoke-super {p0, p1}, Landroidx/activity/ComponentActivity;->onWindowFocusChanged(Z)V
+
+    if-eqz p1, :cond_0
+
+    sget-object p1, Lcom/shilapi/xcertplay/ThemeModeDiagnostics$Source;->WINDOW_FOCUS:Lcom/shilapi/xcertplay/ThemeModeDiagnostics$Source;
+
+    const/4 v0, 0x1
+
+    const/4 v1, 0x0
+
+    invoke-static {p0, v1, p1, v0, v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->refreshConfiguration$default(Lcom/shilapi/xcertplay/CarPlayHostActivity;Landroid/content/res/Configuration;Lcom/shilapi/xcertplay/ThemeModeDiagnostics$Source;ILjava/lang/Object;)V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->applyFullscreenMode()V
+
+    invoke-static {}, Lcom/shilapi/xcertplay/CpStageArt;->onFocused()V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->onClusterLaunchTick()V
+
+    :cond_0
+    return-void
+.end method
+
+; ======================================================================
+; [K] 片段 adoptBackgroundSession（panel.bind）  —  L3563-L3589
+; ======================================================================
+
+
+    :cond_8
+    invoke-direct {v9}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object p0
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/CarPlayBackgroundSession$Snapshot;->getController()Lcom/shilapi/xcertplay/orchestration/CarPlayController;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Lcom/shilapi/xcertplay/orchestration/CarPlayController;->getConnectionProgress()Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    move-result-object v1
+
+    invoke-virtual {p0, v1}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->bind(Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;)V
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/CarPlayBackgroundSession$Snapshot;->getController()Lcom/shilapi/xcertplay/orchestration/CarPlayController;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Lcom/shilapi/xcertplay/orchestration/CarPlayController;->getConnectionProgress()Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    move-result-object p0
+
+    iput-object p0, v9, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    iget p0, v9, Lcom/shilapi/xcertplay/CarPlayHostActivity;->restartGeneration:I
+
+; ======================================================================
+; [L] 片段 onCreate（setContentView + hideLegacyConnectionViews）  —  L50898-L50915
+; ======================================================================
+
+    invoke-virtual/range {v9 .. v16}, Lcom/shilapi/xcertplay/PioneerDebugIntegration;->attachHost(Landroid/app/Activity;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+
+    invoke-direct {v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->hasFineLocationPermission()Z
+
+    move-result v0
+
+    iput-boolean v0, v1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->locationPermissionAvailable:Z
+
+    invoke-direct {v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->buildContentView()Landroid/view/View;
+
+    move-result-object v0
+
+    invoke-virtual {v1, v0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->setContentView(Landroid/view/View;)V
+
+    invoke-direct {v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->hideLegacyConnectionViews()V
+
+    invoke-static {}, Ljava/lang/System;->nanoTime()J
+
+
+; ======================================================================
+; [M] 片段 startCarPlay（panel.begin + CpStageArt.onRender）  —  L43490-L43512
+; ======================================================================
+
+
+    :goto_0
+    :try_start_1
+    invoke-direct {v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->createRuntimeConfig()Lcom/shilapi/xcertplay/orchestration/CarPlayRuntimeConfig;
+
+    move-result-object v0
+    :try_end_1
+    .catch Ljava/lang/IllegalArgumentException; {:try_start_1 .. :try_end_1} :catch_1
+
+    invoke-direct {v1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v4
+
+    invoke-virtual {v4, v0}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->begin(Lcom/shilapi/xcertplay/orchestration/CarPlayRuntimeConfig;)Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    move-result-object v13
+
+    iput-object v13, v1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    invoke-static {v13}, Lcom/shilapi/xcertplay/CpStageArt;->onRender(Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;)V
+
+    sget-object v4, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->INSTANCE:Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;
+
+
+; ======================================================================
+; [N] 片段 startCarPlay（invalid_configuration -> panel.failed）  —  L44530-L44562
+; ======================================================================
+
+    check-cast v0, Ljava/lang/Throwable;
+
+    invoke-static {v1, v3, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+
+    sget-object v0, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->INSTANCE:Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;
+
+    iget-object v1, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    const-string v3, "invalid_configuration"
+
+    invoke-virtual {v0, v1, v3}, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->failed(Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;Ljava/lang/String;)V
+
+    const/4 v1, 0x1
+
+    iput-boolean v1, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryStopped:Z
+
+    invoke-direct {v2}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->failed()V
+
+    iget-object v0, v2, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryButton:Landroid/view/View;
+
+    if-eqz v0, :cond_17
+
+    const/4 v1, 0x0
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+
+    :cond_17
+    sget v0, Lcom/shilapi/xcertplay/host/R$string;->connection_config_invalid:I
+
+
+; ======================================================================
+; [O] 片段 reconnectAfterLoss（failed）  —  L36368-L36390
+; ======================================================================
+
+    iput-boolean v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryStopped:Z
+
+    sget-object v0, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->INSTANCE:Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;
+
+    iget-object v2, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    const/4 v4, 0x2
+
+    invoke-static {v0, v2, v1, v4, v1}, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->failed$default(Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;Ljava/lang/String;ILjava/lang/Object;)V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->failed()V
+
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryButton:Landroid/view/View;
+
+    if-eqz v0, :cond_5
+
+    invoke-virtual {v0, v3}, Landroid/view/View;->setVisibility(I)V
+
+    :cond_5
+
+; ======================================================================
+; [P] 片段 reconnectAfterLoss（retrying）  —  L36518-L36542
+; ======================================================================
+
+    invoke-direct {p0, p1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->appendLog(Ljava/lang/String;)V
+
+    return-void
+
+    :cond_8
+    iput-boolean v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->reconnectScheduled:Z
+
+    sget-object p3, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->INSTANCE:Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;
+
+    iget-object v1, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    invoke-virtual {p3, v1}, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->retry(Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;)V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object p3
+
+    invoke-virtual {p3}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->retrying()V
+
+    iput-boolean v3, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->callPopupSessionReady:Z
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->updateCallPopupGuard()V
+
+    iget p3, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->restartGeneration:I
+
+
+; ======================================================================
+; [Q] 片段 restartCarPlay（retrying）  —  L38926-L38946
+; ======================================================================
+
+
+    iget-boolean v3, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wirelessEnabled:Z
+
+    iget-object v4, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    move v5, p2
+
+    move-object v6, p3
+
+    invoke-virtual/range {v1 .. v6}, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->restart(Landroid/content/Context;ZLcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;ZLjava/lang/String;)V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object p3
+
+    invoke-virtual {p3}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->retrying()V
+
+    iget-object p3, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryBudget:Lcom/shilapi/xcertplay/WirelessStartupRetryBudget;
+
+    invoke-virtual {p3}, Lcom/shilapi/xcertplay/WirelessStartupRetryBudget;->disconnected()V
+
+
+; ======================================================================
+; [R] restartCarPlay$lambda$507$lambda$506  —  L39256-L39340
+; ======================================================================
+
+.method static final restartCarPlay$lambda$507$lambda$506(ZLcom/shilapi/xcertplay/CarPlayHostActivity;Lcom/shilapi/xcertplay/orchestration/CarPlayController;I)V
+    .locals 1
+
+    if-eqz p0, :cond_0
+
+    iget-object v0, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->pendingVehicleTeardown:Lcom/shilapi/xcertplay/orchestration/CarPlayController;
+
+    if-ne v0, p2, :cond_0
+
+    const/4 v0, 0x0
+
+    iput-object v0, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->pendingVehicleTeardown:Lcom/shilapi/xcertplay/orchestration/CarPlayController;
+
+    :cond_0
+    iget-object v0, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->shuttingDown:Ljava/util/concurrent/atomic/AtomicBoolean;
+
+    invoke-virtual {v0}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
+
+    move-result v0
+
+    if-nez v0, :cond_3
+
+    iget v0, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->restartGeneration:I
+
+    if-ne p3, v0, :cond_3
+
+    const/4 p3, 0x0
+
+    iput-boolean p3, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->handshakeResetInProgress:Z
+
+    if-nez p0, :cond_2
+
+    if-eqz p2, :cond_2
+
+    invoke-virtual {p2}, Lcom/shilapi/xcertplay/orchestration/CarPlayController;->getRequiresCompleteTeardownBeforeRestart()Z
+
+    move-result p0
+
+    const/4 p2, 0x1
+
+    if-ne p0, p2, :cond_2
+
+    iput-boolean p2, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryStopped:Z
+
+    sget-object p0, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->INSTANCE:Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;
+
+    iget-object p2, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    const-string v0, "teardown_incomplete"
+
+    invoke-virtual {p0, p2, v0}, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->failed(Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;Ljava/lang/String;)V
+
+    const-string p0, "Vehicle wireless teardown incomplete; keeping the previous lease protected instead of starting an overlapping session"
+
+    invoke-direct {p1, p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->appendLog(Ljava/lang/String;)V
+
+    invoke-direct {p1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->failed()V
+
+    iget-boolean p0, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->wirelessEnabled:Z
+
+    if-eqz p0, :cond_1
+
+    iget-object p0, p1, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryButton:Landroid/view/View;
+
+    if-eqz p0, :cond_1
+
+    invoke-virtual {p0, p3}, Landroid/view/View;->setVisibility(I)V
+
+    :cond_1
+    sget p0, Lcom/shilapi/xcertplay/host/R$string;->connect_progress_failed:I
+
+    invoke-direct {p1, p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->setConnectionStage(I)V
+
+    return-void
+
+    :cond_2
+    invoke-direct {p1}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->maybeStartCarPlay()V
+
+    :cond_3
+    return-void
+.end method
+
+; ======================================================================
+; [S] 片段 shutdown（cancelled）  —  L42182-L42202
+; ======================================================================
+
+
+    iget-object v3, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    const/4 v4, 0x2
+
+    const/4 v5, 0x0
+
+    invoke-static {v0, v3, v5, v4, v5}, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->cancel$default(Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;Ljava/lang/String;ILjava/lang/Object;)V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->cancelled()V
+
+    iput-boolean v1, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->callPopupSessionReady:Z
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->updateCallPopupGuard()V
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->resetSidePanel()V
+
+
+; ======================================================================
+; [T] 片段 stopPioneerRecovery（failed）  —  L45343-L45368
+; ======================================================================
+
+.method private final stopPioneerRecovery(Ljava/lang/String;)V
+    .locals 5
+
+    invoke-direct {p0}, Lcom/shilapi/xcertplay/CarPlayHostActivity;->getConnectionProgressPanel()Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/shilapi/xcertplay/connection/ConnectionProgressPanel;->failed()V
+
+    const/4 v0, 0x1
+
+    iput-boolean v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryStopped:Z
+
+    sget-object v0, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->INSTANCE:Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;
+
+    iget-object v1, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->connectionAnalyticsProgress:Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;
+
+    const/4 v2, 0x0
+
+    const/4 v3, 0x2
+
+    invoke-static {v0, v1, v2, v3, v2}, Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;->failed$default(Lcom/shilapi/xcertplay/analytics/ConnectionAnalytics;Lcom/shilapi/xcertplay/orchestration/progress/ConnectionProgress;Ljava/lang/String;ILjava/lang/Object;)V
+
+    iget-object v0, p0, Lcom/shilapi/xcertplay/CarPlayHostActivity;->startupRetryButton:Landroid/view/View;
+
+    if-eqz v0, :cond_0
+
