@@ -39,7 +39,7 @@
 
 ---
 
-## 一句话看懂 V51 连接页
+## 一句话看懂连接页
 
 1. 宿主 `buildContentView()` 建好 root FrameLayout 与旧等待页后，调用 `CpStageArt.install(this, root)` 把全屏「7 档车灯」叠在最上层；随后 `hideLegacyConnectionViews()` 把旧等待页和 `ConnectionProgressPanel` 全部 `GONE`。
 2. `startCarPlay` 里 `panel.begin(config)` 创建 `ConnectionProgress`（带历史 baseline）→ `CpStageArt.onRender(progress)`；之后 `CpStageArt` 自己的 500ms `tick()` 每轮读 `progress.snapshot()`。
